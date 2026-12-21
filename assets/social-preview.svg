@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B12"/>
+      <stop offset="52%" stop-color="#0B111D"/>
+      <stop offset="100%" stop-color="#060910"/>
+    </linearGradient>
+
+    <radialGradient id="lavenderAura" cx="70%" cy="38%" r="38%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.15"/>
+      <stop offset="55%" stop-color="#A78BFA" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#070B12" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="apricotAura" cx="81%" cy="60%" r="36%">
+      <stop offset="0%" stop-color="#FB923C" stop-opacity="0.12"/>
+      <stop offset="55%" stop-color="#FDBA74" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#070B12" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#FDBA74"/>
+    </linearGradient>
+
+    <linearGradient id="paraFill" x1="884" y1="372" x2="1082.24" y2="199.72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.24"/>
+      <stop offset="55%" stop-color="#E879F9" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#FB923C" stop-opacity="0.26"/>
+    </linearGradient>
+
+    <linearGradient id="ellipseGrad" x1="742.74" y1="492.6" x2="1025.26" y2="251.4" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="50%" stop-color="#E9D5FF"/>
+      <stop offset="100%" stop-color="#FDBA74"/>
+    </linearGradient>
+
+    <linearGradient id="vecApricot" x1="884" y1="372" x2="1025.6" y2="331.88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C"/>
+      <stop offset="65%" stop-color="#FDBA74"/>
+      <stop offset="100%" stop-color="#FEF3C7"/>
+    </linearGradient>
+
+    <linearGradient id="vecLavender" x1="884" y1="372" x2="940.64" y2="239.84" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="65%" stop-color="#C4B5FD"/>
+      <stop offset="100%" stop-color="#F5F3FF"/>
+    </linearGradient>
+
+    <linearGradient id="vecSum" x1="884" y1="372" x2="1082.24" y2="199.72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C4B5FD" stop-opacity="0.60"/>
+      <stop offset="50%" stop-color="#F8FAFC" stop-opacity="0.90"/>
+      <stop offset="100%" stop-color="#FDBA74" stop-opacity="0.96"/>
+    </linearGradient>
+
+    <filter id="vecBloom" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6.5"/>
+    </filter>
+
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5.5"/>
+    </filter>
+
+    <radialGradient id="latticeMaskGrad" cx="928" cy="322" r="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="62%" stop-color="#FFFFFF" stop-opacity="0.80"/>
+      <stop offset="86%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="latticeMask">
+      <rect x="615" y="16" width="650" height="608" fill="url(#latticeMaskGrad)"/>
+    </mask>
+  </defs>
+
+  <g id="background">
+    <rect width="1280" height="640" fill="url(#bgGrad)"/>
+    <rect width="1280" height="640" fill="url(#lavenderAura)"/>
+    <rect width="1280" height="640" fill="url(#apricotAura)"/>
+  </g>
+
+  <g id="artwork-linalg">
+    <g id="reference-grid" mask="url(#latticeMask)">
+      <line x1="564" y1="52" x2="564" y2="642" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="594" y1="52" x2="1234" y2="52" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="644" y1="52" x2="644" y2="642" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="594" y1="132" x2="1234" y2="132" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="724" y1="52" x2="724" y2="642" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="594" y1="212" x2="1234" y2="212" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="804" y1="52" x2="804" y2="642" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="594" y1="292" x2="1234" y2="292" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="884" y1="52" x2="884" y2="642" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="594" y1="372" x2="1234" y2="372" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="964" y1="52" x2="964" y2="642" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="594" y1="452" x2="1234" y2="452" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="1044" y1="52" x2="1044" y2="642" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="594" y1="532" x2="1234" y2="532" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="1124" y1="52" x2="1124" y2="642" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="594" y1="612" x2="1234" y2="612" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="1204" y1="52" x2="1204" y2="642" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <line x1="594" y1="692" x2="1234" y2="692" stroke="#2E3D5E" stroke-width="1.05" stroke-dasharray="3 6" opacity="0.62"/>
+      <circle cx="884" cy="372" r="144" fill="none" stroke="#425173" stroke-width="1.3" stroke-dasharray="4 6" opacity="0.66"/>
+    </g>
+
+    <g id="transformed-lattice" mask="url(#latticeMask)">
+      <line x1="62.72" y1="1069.14" x2="1252.16" y2="732.14" stroke="#FDBA74" stroke-width="1.2" opacity="0.32"/>
+      <line x1="119.36" y1="936.98" x2="1308.8" y2="599.98" stroke="#FDBA74" stroke-width="1.2" opacity="0.32"/>
+      <line x1="176" y1="804.82" x2="1365.44" y2="467.82" stroke="#FDBA74" stroke-width="1.2" opacity="0.32"/>
+      <line x1="232.64" y1="672.66" x2="1422.08" y2="335.66" stroke="#FDBA74" stroke-width="1.2" opacity="0.32"/>
+      <line x1="289.28" y1="540.5" x2="1478.72" y2="203.5" stroke="#FDBA74" stroke-width="1.65" opacity="0.52"/>
+      <line x1="345.92" y1="408.34" x2="1535.36" y2="71.34" stroke="#FDBA74" stroke-width="1.2" opacity="0.32"/>
+      <line x1="402.56" y1="276.18" x2="1592" y2="-60.82" stroke="#FDBA74" stroke-width="1.2" opacity="0.32"/>
+      <line x1="459.2" y1="144.02" x2="1648.64" y2="-192.98" stroke="#FDBA74" stroke-width="1.2" opacity="0.32"/>
+      <line x1="515.84" y1="11.86" x2="1705.28" y2="-325.14" stroke="#FDBA74" stroke-width="1.2" opacity="0.32"/>
+      <line x1="79.71" y1="1087.55" x2="555.49" y2="-22.59" stroke="#C4B5FD" stroke-width="1.2" opacity="0.34"/>
+      <line x1="221.31" y1="1047.43" x2="697.09" y2="-62.71" stroke="#C4B5FD" stroke-width="1.2" opacity="0.34"/>
+      <line x1="362.91" y1="1007.31" x2="838.69" y2="-102.83" stroke="#C4B5FD" stroke-width="1.2" opacity="0.34"/>
+      <line x1="504.51" y1="967.19" x2="980.29" y2="-142.95" stroke="#C4B5FD" stroke-width="1.2" opacity="0.34"/>
+      <line x1="646.11" y1="927.07" x2="1121.89" y2="-183.07" stroke="#C4B5FD" stroke-width="1.65" opacity="0.54"/>
+      <line x1="787.71" y1="886.95" x2="1263.49" y2="-223.19" stroke="#C4B5FD" stroke-width="1.2" opacity="0.34"/>
+      <line x1="929.31" y1="846.83" x2="1405.09" y2="-263.31" stroke="#C4B5FD" stroke-width="1.2" opacity="0.34"/>
+      <line x1="1070.91" y1="806.71" x2="1546.69" y2="-303.43" stroke="#C4B5FD" stroke-width="1.2" opacity="0.34"/>
+      <line x1="1212.51" y1="766.59" x2="1688.29" y2="-343.55" stroke="#C4B5FD" stroke-width="1.2" opacity="0.34"/>
+      <circle cx="657.44" cy="320.08" r="2.3" fill="#FDBA74" opacity="0.24"/>
+      <circle cx="714.08" cy="187.92" r="2.3" fill="#C4B5FD" opacity="0.24"/>
+      <circle cx="742.4" cy="412.12" r="2.9" fill="#FDBA74" opacity="0.31"/>
+      <circle cx="799.04" cy="279.96" r="2.9" fill="#C4B5FD" opacity="0.50"/>
+      <circle cx="855.68" cy="147.8" r="2.3" fill="#FDBA74" opacity="0.36"/>
+      <circle cx="827.36" cy="504.16" r="2.9" fill="#FDBA74" opacity="0.31"/>
+      <circle cx="997.28" cy="107.68" r="2.3" fill="#C4B5FD" opacity="0.26"/>
+      <circle cx="912.32" cy="596.2" r="2.3" fill="#FDBA74" opacity="0.24"/>
+      <circle cx="968.96" cy="464.04" r="2.9" fill="#C4B5FD" opacity="0.46"/>
+      <circle cx="1053.92" cy="556.08" r="2.3" fill="#C4B5FD" opacity="0.24"/>
+      <circle cx="1110.56" cy="423.92" r="2.3" fill="#FDBA74" opacity="0.30"/>
+      <circle cx="1167.2" cy="291.76" r="2.3" fill="#C4B5FD" opacity="0.24"/>
+    </g>
+
+    <g id="svd-ellipse">
+      <ellipse cx="884" cy="372" rx="185.74" ry="88.52" transform="rotate(-40.49 884 372)" fill="url(#ellipseGrad)" fill-opacity="0.05" stroke="url(#ellipseGrad)" stroke-width="1.9" opacity="0.84"/>
+      <line x1="742.74" y1="492.6" x2="1025.26" y2="251.4" stroke="#E2D9F3" stroke-width="1.2" stroke-dasharray="4 5" opacity="0.50"/>
+      <line x1="826.53" y1="304.68" x2="941.47" y2="439.32" stroke="#E2D9F3" stroke-width="1.2" stroke-dasharray="4 5" opacity="0.50"/>
+      <circle cx="1025.26" cy="251.4" r="3.6" fill="#FDBA74" opacity="0.92"/>
+      <circle cx="742.74" cy="492.6" r="3.6" fill="#C4B5FD" opacity="0.88"/>
+      <circle cx="941.47" cy="439.32" r="3" fill="#E9D5FF" opacity="0.78"/>
+      <circle cx="826.53" cy="304.68" r="3" fill="#E9D5FF" opacity="0.78"/>
+    </g>
+
+    <g id="determinant-cell">
+      <polygon points="884,372 1025.6,331.88 1082.24,199.72 940.64,239.84" fill="url(#paraFill)"/>
+      <line x1="1025.6" y1="331.88" x2="1082.24" y2="199.72" stroke="#C4B5FD" stroke-width="1.55" stroke-dasharray="5 5" opacity="0.76"/>
+      <line x1="940.64" y1="239.84" x2="1082.24" y2="199.72" stroke="#FDBA74" stroke-width="1.55" stroke-dasharray="5 5" opacity="0.76"/>
+    </g>
+
+    <g id="basis-vectors">
+      <!-- Resultant diagonal vector b1 + b2 -->
+      <line x1="884" y1="372" x2="1074.63" y2="206.33" stroke="url(#vecSum)" stroke-width="2.2" stroke-linecap="round"/>
+      <polygon points="1082.24,199.72 1075.35,213.13 1068,204.68" fill="#FDE6D2" opacity="0.94"/>
+      <circle cx="1082.24" cy="199.72" r="13" fill="#FDBA74" opacity="0.18" filter="url(#softGlow)"/>
+
+      <!-- Basis vector b1 (Apricot) -->
+      <line x1="884" y1="372" x2="1025.6" y2="331.88" stroke="#FB923C" stroke-width="12" stroke-linecap="round" opacity="0.34" filter="url(#vecBloom)"/>
+      <line x1="884" y1="372" x2="1014.17" y2="335.12" stroke="url(#vecApricot)" stroke-width="3.8" stroke-linecap="round"/>
+      <polygon points="1025.6,331.88 1011.63,343.11 1007.82,329.64" fill="#FEF3C7"/>
+
+      <!-- Basis vector b2 (Lavender) -->
+      <line x1="884" y1="372" x2="940.64" y2="239.84" stroke="#A78BFA" stroke-width="12" stroke-linecap="round" opacity="0.36" filter="url(#vecBloom)"/>
+      <line x1="884" y1="372" x2="935.96" y2="250.76" stroke="url(#vecLavender)" stroke-width="3.8" stroke-linecap="round"/>
+      <polygon points="940.64,239.84 940.57,257.76 927.71,252.25" fill="#F5F3FF"/>
+
+      <!-- Origin anchor node -->
+      <circle cx="884" cy="372" r="17" fill="#C4B5FD" opacity="0.18" filter="url(#softGlow)"/>
+      <circle cx="884" cy="372" r="8.8" fill="#080D17" stroke="url(#accentBar)" stroke-width="2.5"/>
+      <circle cx="884" cy="372" r="3.6" fill="#F8FAFC"/>
+    </g>
+  </g>
+
+  <g id="typography">
+    <rect x="84" y="202" width="44" height="3" rx="1.5" fill="url(#accentBar)"/>
+    <text x="84" y="242" font-family="Adwaita Mono, Liberation Mono, monospace" font-size="15.5" font-weight="700" letter-spacing="3.6" fill="#D4BFFF">DESIGN PROPOSAL</text>
+    <text x="80" y="334" font-family="Adwaita Sans, Liberation Sans, sans-serif" font-size="82" font-weight="700" letter-spacing="-1.5" fill="#F4F7FB">rattle-linalg</text>
+    <text x="84" y="396" font-family="Adwaita Sans, Liberation Sans, sans-serif" font-size="28" font-weight="400" letter-spacing="-0.15" fill="#A0B0C6">Linear algebra for Rattle</text>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Build, cache, and verification artifacts (future)
+target/
+build/
+dist/
+*.log
+.cache/
+
+# Local benchmark or scratch outputs
+bench-results/
+tmp/
