@@ -57,13 +57,15 @@ For $n = 2$, $\gamma_7 = \frac{7u}{1 - 7u} \approx 7.77 \times 10^{-16}$ (proof 
 
 ## Installation, Benchmarks, and CI
 
-No package or benchmark suite exists yet. [CI](.github/workflows/tests.yml) runs only the Python tests and example, and no Rattle compiler. Clone to review or run them:
+No package exists yet. A reproducible baseline benchmark for the Python exact reference model lives in [benchmarks/reference.py](benchmarks/reference.py) (see [benchmarks/README.md](benchmarks/README.md) for methodology and limits). Regular [CI](.github/workflows/tests.yml) runs only the Python tests and example (no Rattle compiler); native checks run separately against a pinned Rattle commit via [native/check.sh](native/check.sh), and native compilation and proof-checking results are still pending. Clone to review or run them:
 
 ```bash
 git clone https://github.com/0xR3da/rattle-linalg.git
+cd rattle-linalg
+python3 -m benchmarks.reference --size 16 --repeat 5
 ```
 
-Planned benchmarks will track proof-checking latency, numerical accuracy against exact references, and runtime overhead vs. BLAS/LAPACK. Planned CI will add contract verification, `f64` edge-case regressions, and exact-vs-`f64` differential tests once the Rattle toolchain stabilizes.
+Future native Rattle benchmarks will track proof-checking latency, numerical accuracy against exact references, and runtime overhead vs. BLAS/LAPACK. Planned CI will add contract verification, `f64` edge-case regressions, and exact-vs-`f64` differential tests once the Rattle toolchain stabilizes.
 
 ## Contributing and License
 

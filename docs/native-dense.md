@@ -61,4 +61,4 @@ It reads the Rattle files as text. It doesn't run, type-check, or prove them.
 
 ## Not Included
 
-There is no 3D or generic size, triangular solve, `Rational`, or `f64` code. CI doesn't run `check.sh`.
+There is no 3D or generic size, triangular solve, `Rational`, or `f64` code. Regular CI runs only the Python tests and example; native checks via `check.sh` are separate on a pinned Rattle commit, and compilation results are still pending.
