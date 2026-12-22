@@ -1,6 +1,6 @@
 # Draft Contract Proposal: Dense Linear Solvers
 
-> **Status:** Draft specification for human review. Pseudocode below is illustrative and non-runnable. Sections 3 and 5 have executable models, in Python, and section 5 has a Rattle crate that is not yet compiled.
+> **Status:** Draft specification for human review. Pseudocode below is illustrative and non-runnable. Sections 3 and 5 have executable models, in Python, and section 5 also has a Rattle crate, machine-checked for dimension 2. Every other section is unproved.
 
 > **Rattle review note:** Per the [Rattle Guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md), `requires` states proof obligations discharged by the caller, `ensures` states guarantees established on return, and mathematical definitions are expected to live as AnTT definitions under `specs/`. The contract notation in this document is conceptual and not real Rattle syntax.
 
@@ -83,7 +83,7 @@ Solves $Ax = b$ for $A \in \text{f64}^{n \times n}$ and $b \in \text{f64}^n$ via
 
 ## 5. Exact Widening Dot and Matrix-Vector Product (`u8` to `u32`)
 
-This is the contract for the first native Rattle kernel, [`native/dense`](../native/dense), which fixes $n = 2$. **Its code and proof are written but not yet compiled or proof-checked**; see [native-dense.md](native-dense.md).
+This is the contract for the first native Rattle kernel, [`native/dense`](../native/dense), which fixes $n = 2$. **Rattle has checked its postconditions and totality for that dimension only**, in [this job](https://github.com/0xR3da/rattle-graph/actions/runs/51065416304/job/157672133969). See [native-dense.md](native-dense.md) for the evidence and its limits. The statements below for general $n$ are not proved in Rattle.
 
 Let $a, b \in \text{u8}^n$, $A \in \text{u8}^{n \times n}$, and $x \in \text{u8}^n$.
 
@@ -95,7 +95,7 @@ Let $a, b \in \text{u8}^n$, $A \in \text{u8}^{n \times n}$, and $x \in \text{u8}
 - **Why it cannot overflow:** Each product is at most $255^2 = 65025$ and all terms are nonnegative, so every partial sum is at most $65025n$. This is $130050$ for $n = 2$ and $195075$ for $n = 3$. Both exceed the `u16` maximum $65535$, so operands must be widened before multiplying and sums must be kept in `u32`. The general bound is $\lfloor (2^{32} - 1) / 65025 \rfloor = 66051$.
 - **Empty case ($n = 0$):** dot is $0$ and the matrix-vector product is empty.
 
-[reference/exact_widening.py](../reference/exact_widening.py) models this section in Python; it is tested, not proven. Invalid shapes or out-of-range entries raise `ValueError`, and entries other than `int` raise `TypeError`. [tests/fixtures/widening_matvec.json](../tests/fixtures/widening_matvec.json) holds hand-computed cases in both dimensions for a native kernel to reproduce; the tests check that they expose `u8` products, `u16` sums, and transposed matrices.
+[reference/exact_widening.py](../reference/exact_widening.py) models this section in Python; it is tested, not proven. Invalid shapes or out-of-range entries raise `ValueError`, and entries other than `int` raise `TypeError`. [tests/fixtures/widening_matvec.json](../tests/fixtures/widening_matvec.json) holds hand-computed cases in dimensions 2 and 3, and the native crate's tests reproduce the 2D ones; the Python tests check that the cases expose `u8` products, `u16` sums, and transposed matrices.
 
 ## 6. Open Design Questions for Review
 
