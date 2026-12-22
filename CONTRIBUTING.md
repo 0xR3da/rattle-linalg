@@ -6,20 +6,22 @@ This repository is currently in the **early design and specification phase**. It
 
 ## What Is Helpful Right Now
 
-The only runnable code is the exact Python reference model in `reference/`, so the highest-value contributions are:
+The only code that has been run is the exact Python reference models in `reference/`, so the highest-value contributions are:
 
 - **Contract reviews:** Critique preconditions, postconditions, error taxonomies, and proof obligations in [docs/contracts.md](docs/contracts.md).
 - **Numerical edge cases:** Add or refine tricky cases in [examples/edge-cases.md](examples/edge-cases.md) (singular inputs, ill-conditioning, overflow, subnormals, empty dimensions, or symmetry conventions).
 - **Mathematical verification:** Check every inequality, error bound, rounding constant, and worked example for soundness.
-- **Reference model checks:** Report or add a test for any input where [reference/](reference/) disagrees with section 3 of the contracts.
+- **Reference model checks:** Report or add a test for any input where [reference/](reference/) disagrees with sections 3 or 5 of the contracts.
 - **Alignment with Rattle:** Note updates to [Rattle](https://github.com/anthropics/rattle) or sibling project [rattle-graph](https://github.com/0xR3da/rattle-graph) that affect contract expressiveness or shared sparse/matrix interfaces.
+- **Checking the native crate:** Run `native/check.sh` as [docs/native-dense.md](docs/native-dense.md) describes, and report the result, including any open goals.
 
-Please do not submit speculative Rattle or `f64` implementation code, further CI workflows, or build scripts until the specification and target Rattle toolchain are agreed upon.
+Please do not submit further Rattle or any `f64` implementation code, further CI workflows, or build scripts until `native/dense` passes `native/check.sh`.
 
 ## Changing the Reference Model
 
 - Use only the Python standard library and exact `int`/`Fraction` arithmetic; never convert floats silently.
 - Keep `reference/certificate.py` independent: it must not import the solver, factorize, or solve.
+- Compute expected values in `tests/fixtures/` by hand; never copy them from the oracle's output.
 - Write the failing test first, then run both commands from the repository root:
 
 ```bash
@@ -28,6 +30,13 @@ python3 -m examples.exact_spd
 ```
 
 - Describe results as tested, not proven or verified.
+
+## Changing the Native Crate
+
+- Follow syntax and lemmas that upstream uses at the pinned commit. Leave no unproved module, axiom, or hole.
+- Keep `native/dense/src/tests.rt` equal to the 2D cases of `tests/fixtures/widening_matvec.json`; the Python tests compare them.
+- Call the crate verified only for a revision where `native/check.sh` exits with 0. The Python tests don't compile or prove it.
+- To change the pinned commit, update `native/check.sh`, `native/.bazelversion`, `docs/native-dense.md`, and `tests/test_native_dense.py` together.
 
 ## Standards for Specification Proposals
 

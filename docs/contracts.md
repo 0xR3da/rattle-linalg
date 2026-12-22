@@ -1,6 +1,6 @@
 # Draft Contract Proposal: Dense Linear Solvers
 
-> **Status:** Draft specification for human review. Pseudocode below is illustrative and non-runnable. Only section 3 has an executable model, in Python.
+> **Status:** Draft specification for human review. Pseudocode below is illustrative and non-runnable. Sections 3 and 5 have executable models, in Python, and section 5 has a Rattle crate that is not yet compiled.
 
 > **Rattle review note:** Per the [Rattle Guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md), `requires` states proof obligations discharged by the caller, `ensures` states guarantees established on return, and mathematical definitions are expected to live as AnTT definitions under `specs/`. The contract notation in this document is conceptual and not real Rattle syntax.
 
@@ -81,7 +81,23 @@ Solves $Ax = b$ for $A \in \text{f64}^{n \times n}$ and $b \in \text{f64}^n$ via
      - Does **not** claim $A$ is mathematically non-SPD in $\mathbb{R}^{n \times n}$, because rounding can push a tiny positive Schur complement below zero on severely ill-conditioned inputs. Instead, it certifies that floating-point Cholesky broke down at step $k$.
 - **Empty case ($n = 0$):** Always returns `Ok({ L: (), x: [] })`.
 
-## 5. Open Design Questions for Review
+## 5. Exact Widening Dot and Matrix-Vector Product (`u8` to `u32`)
+
+This is the contract for the first native Rattle kernel, [`native/dense`](../native/dense), which fixes $n = 2$. **Its code and proof are written but not yet compiled or proof-checked**; see [native-dense.md](native-dense.md).
+
+Let $a, b \in \text{u8}^n$, $A \in \text{u8}^{n \times n}$, and $x \in \text{u8}^n$.
+
+- **Preconditions:** Matching dimensions and $n \le 66051$. For fixed $n = 2$ or $n = 3$ there is nothing for the caller to prove.
+- **Result type:** `u32` for dot and `Vector<u32, n>` for matrix-vector product; there is no error case.
+- **Postconditions:**
+  1. $\mathrm{dot}(a, b) = \sum_{i<n} a_i b_i$ over the integers, not modulo $2^{32}$.
+  2. $\mathrm{matvec}(A, x)_i = \mathrm{dot}(A_{i,\cdot}, x)$ for all $0 \le i < n$.
+- **Why it cannot overflow:** Each product is at most $255^2 = 65025$ and all terms are nonnegative, so every partial sum is at most $65025n$. This is $130050$ for $n = 2$ and $195075$ for $n = 3$. Both exceed the `u16` maximum $65535$, so operands must be widened before multiplying and sums must be kept in `u32`. The general bound is $\lfloor (2^{32} - 1) / 65025 \rfloor = 66051$.
+- **Empty case ($n = 0$):** dot is $0$ and the matrix-vector product is empty.
+
+[reference/exact_widening.py](../reference/exact_widening.py) models this section in Python; it is tested, not proven. Invalid shapes or out-of-range entries raise `ValueError`, and entries other than `int` raise `TypeError`. [tests/fixtures/widening_matvec.json](../tests/fixtures/widening_matvec.json) holds hand-computed cases in both dimensions for a native kernel to reproduce; the tests check that they expose `u8` products, `u16` sums, and transposed matrices.
+
+## 6. Open Design Questions for Review
 
 1. **Subnormal handling:** Should the default `f64` contract reject subnormal intermediates via `OverflowOrUnderflow`, or include an additive underflow term $\eta = 2^{-1075}$ in the backward-error bound?
 2. **Symmetry checking cost:** Should `is_symmetric(A)` be a static refinement on a `SymmetricMatrix` wrapper (avoiding repeated $O(n^2)$ runtime checks) while raw `Matrix` inputs expose a checked constructor?

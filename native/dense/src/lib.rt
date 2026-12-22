@@ -1,0 +1,34 @@
+//! An exact product of a 2 by 2 `u8` matrix and a vector, widened to `u32`.
+
+#[cfg(test)]
+mod tests;
+
+/// The exact product. Its bound lets a caller add several without overflow.
+#[total]
+pub fn widening_mul(x: u8, y: u8) -> u32
+    ensures { (result ≡ x * y) × (result ≤ 255 * 255) }
+{
+    prove! { x * y ≤ 255 * 255 };
+    x as u32 * y as u32
+}
+
+/// The dot product over the natural numbers, not modulo `2 ^ 32`.
+#[total]
+pub fn dot(a: [u8; 2], b: [u8; 2]) -> u32
+    ensures { result ≡ specs.dot a b }
+{
+    let [a0, a1] = a;
+    let [b0, b1] = b;
+    prove! { (args.a ≡ [ a0, a1 ]) × (args.b ≡ [ b0, b1 ]) };
+    widening_mul(a0, b0) + widening_mul(a1, b1)
+}
+
+/// The product of `m`, given as rows, and `x`.
+#[total]
+pub fn matvec(m: [[u8; 2]; 2], x: [u8; 2]) -> [u32; 2]
+    ensures { result ≡ specs.matvec m x }
+{
+    let [first, second] = m;
+    prove! { args.m ≡ [ first, second ] };
+    [dot(first, x), dot(second, x)]
+}

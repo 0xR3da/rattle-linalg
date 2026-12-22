@@ -1,0 +1,14 @@
+-- What the contracts mean, for lists of any length. An array's type fixes its length, so
+-- `dot`'s case for unequal lengths never arises there.
+
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌
+from std.List use List, [], ◌∷◌
+
+abbrev pub dot : List ℕ → List ℕ → ℕ
+dot [] _ = 0
+dot (_ ∷ _) [] = 0
+dot (x ∷ xs) (y ∷ ys) = x * y + dot xs ys
+
+abbrev pub matvec : List (List ℕ) → List ℕ → List ℕ
+matvec [] _ = []
+matvec (row ∷ rows) x = dot row x ∷ matvec rows x

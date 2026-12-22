@@ -1,0 +1,36 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌≤◌
+use Rattle.dense.crate.needs {𝓁} as needs
+from Rattle.dense.specs use dot, matvec
+from native.Nat use mul-le-mul
+from std.List use List, [], ◌∷◌
+from std.Path use ap, ◌∙◌, ◌≡◌
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+dot_of_two : (a b : List ℕ) (a0 a1 b0 b1 : ℕ)
+    → a ≡ [ a0, a1 ]
+    → b ≡ [ b0, b1 ]
+    → dot a b ≡ a0 * b0 + a1 * b1
+dot_of_two a b a0 a1 b0 b1 a-is b-is =
+    let unfolded : dot a b ≡ a0 * b0 + (a1 * b1 + 0) =
+      ap (λ it. dot it b) a-is ∙ ap (λ it. dot [ a0, a1 ] it) b-is in
+    omega only unfolded
+
+matvec_of_two : (m : List (List ℕ)) (x first second : List ℕ)
+    → m ≡ [ first, second ]
+    → matvec m x ≡ [ dot first x, dot second x ]
+matvec_of_two _ x _ _ m-is = ap (λ it. matvec it x) m-is
+
+-- The one nonlinear fact. The casts and the overflow goals are left to the default tactic.
+pub widening_mul-prove : needs.widening_mul-prove-goal
+widening_mul-prove it =
+    let x-small : it.args.x ≤ 255 = omega only it.ranges.x in
+    let y-small : it.args.y ≤ 255 = omega only it.ranges.y in
+    mul-le-mul x-small y-small
+
+pub dot-returns : needs.dot-returns-goal
+dot-returns it = grind (dot_of_two _ _ _ _ _ _ it.prove.0 it.prove.1)
+
+pub matvec-returns : needs.matvec-returns-goal
+matvec-returns it = grind (matvec_of_two _ it.args.x _ _ it.prove)

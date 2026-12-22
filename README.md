@@ -2,7 +2,7 @@
 
 # rattle-linalg
 
-A proposal for formally verified linear algebra and numerical computing in [Rattle](https://github.com/anthropics/rattle). **The only runnable code is a small Python reference model of the exact `Rational` SPD solve; no Rattle code, proofs, `f64` solver, or releases exist yet.** This is an independent community project by `0xR3da`, not affiliated with Anthropic, developed alongside sibling repository [rattle-graph](https://github.com/0xR3da/rattle-graph).
+A proposal for formally verified linear algebra and numerical computing in [Rattle](https://github.com/anthropics/rattle). **What runs today is two small Python reference models: the exact `Rational` SPD solve and a `u8` to `u32` widening dot and matrix-vector product. A first Rattle crate for the second is written, but it has not been compiled or proof-checked. No `f64` solver or releases exist yet.** This is an independent community project by `0xR3da`, not affiliated with Anthropic, developed alongside sibling repository [rattle-graph](https://github.com/0xR3da/rattle-graph).
 
 ## Why Separate Exact and Floating-Point Contracts
 
@@ -18,6 +18,18 @@ python3 -m unittest discover -s tests
 ```
 
 The [example](examples/exact_spd.py) solves the exact `Rational` system from the pseudocode below and the $2^{-54}$ system above, then shows the latter failing once its input is rounded to `f64`. The model is tested, not proven, and is written for clarity rather than speed.
+
+[reference/exact_widening.py](reference/exact_widening.py) models the widening dot and matrix-vector product ([contract](docs/contracts.md), section 5). Its [fixtures](tests/fixtures/widening_matvec.json) run with the same test command.
+
+## Native Rattle Crate (Not Yet Compiled)
+
+[native/dense](native/dense) implements that contract in Rattle for 2 by 2 matrices, with a postcondition and proof for each function. **Nobody has compiled it or checked its proofs yet.** With an official Rattle clone at the pinned commit, its bootstrapped compiler, and an AVX2 machine, run:
+
+```bash
+native/check.sh /path/to/rattle-clone
+```
+
+[docs/native-dense.md](docs/native-dense.md) has the requirements, the exact Bazel commands, and what each one checks.
 
 ## Illustrative API Pseudocode (Non-Runnable)
 
@@ -38,14 +50,14 @@ For $n = 2$, $\gamma_7 = \frac{7u}{1 - 7u} \approx 7.77 \times 10^{-16}$ (proof 
 
 ## Planned Features and Roadmap
 
-- **Phase 0 (Current):** Finalize contracts, error taxonomies, and edge cases in `docs/` and `examples/`. The exact SPD contract has an executable Python reference model.
+- **Phase 0 (Current):** Finalize contracts, error taxonomies, and edge cases in `docs/` and `examples/`. The exact SPD and widening matrix-vector contracts have executable Python reference models, and the second has a Rattle crate that awaits its first proof check.
 - **Phase 1:** Dimension-indexed dense types, views, and exact `Rational` triangular, `LDL^T`, and `LU` solvers.
 - **Phase 2:** `f64` Cholesky, pivoted `LU`, Householder `QR`, and scaled norms with backward-error proof targets.
 - **Phase 3:** Iterative solvers (CG, GMRES) and sparse kernels aligned with [rattle-graph](https://github.com/0xR3da/rattle-graph).
 
 ## Installation, Benchmarks, and CI
 
-No package or benchmark suite exists yet. [CI](.github/workflows/tests.yml) runs only the Python reference model's tests and example. Clone to review or run them:
+No package or benchmark suite exists yet. [CI](.github/workflows/tests.yml) runs only the Python tests and example, and no Rattle compiler. Clone to review or run them:
 
 ```bash
 git clone https://github.com/0xR3da/rattle-linalg.git

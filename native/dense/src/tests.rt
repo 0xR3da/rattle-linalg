@@ -1,0 +1,34 @@
+//! The 2D cases of tests/fixtures/widening_matvec.json, by the same names. A Python test compares them.
+
+use crate::{dot, matvec};
+
+#[test]
+fn zero_2() {
+    assert!(matvec([[0, 0], [0, 0]], [0, 0]) == [0, 0]);
+}
+
+#[test]
+fn row_order_2() {
+    assert!(matvec([[1, 2], [3, 4]], [5, 6]) == [17, 39]);
+}
+
+#[test]
+fn product_exceeds_u8_2() {
+    assert!(matvec([[16, 0], [0, 16]], [16, 16]) == [256, 256]);
+}
+
+#[test]
+fn sum_exceeds_u16_2() {
+    assert!(matvec([[255, 73], [255, 72]], [255, 7]) == [65536, 65529]);
+}
+
+#[test]
+fn max_2() {
+    assert!(matvec([[255, 255], [255, 255]], [255, 255]) == [130050, 130050]);
+}
+
+#[test]
+fn dots() {
+    assert!(dot([1, 2], [3, 4]) == 11);
+    assert!(dot([255, 255], [255, 255]) == 130050);
+}
