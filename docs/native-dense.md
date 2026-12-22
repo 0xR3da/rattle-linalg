@@ -16,10 +16,9 @@
 
 ## Evidence
 
-[This GitHub Actions job](https://github.com/0xR3da/rattle-graph/actions/runs/51065416304/job/157672133969) checked out `rattle-linalg` at `5eff172` and ran `native/check.sh` with official Rattle at commit `3237c1496bb7566637d2bacf51c67d8c984d4e56`.
+[This GitHub Actions job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424) checked out `rattle-linalg` at `5eff172` and ran `native/check.sh` with official Rattle at commit `3237c1496bb7566637d2bacf51c67d8c984d4e56`.
 
 - **Why it is in `rattle-graph`:** bootstrapping Rattle takes hours, so the two repositories share one cache of the compiler, which lives there. [An earlier run](https://github.com/0xR3da/rattle-graph/actions/runs/50955927716) built that compiler from source.
-- **Why the link is to one job:** the same workflow run has another, independent job, which failed. It isn't part of this result.
 - **What it covers:** `native/` as of `5eff172`. If `git diff 5eff172 -- native` prints anything, run the check again before relying on the result.
 
 ## What This Does Not Prove

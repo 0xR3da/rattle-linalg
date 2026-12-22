@@ -83,7 +83,7 @@ Solves $Ax = b$ for $A \in \text{f64}^{n \times n}$ and $b \in \text{f64}^n$ via
 
 ## 5. Exact Widening Dot and Matrix-Vector Product (`u8` to `u32`)
 
-This is the contract for the first native Rattle kernel, [`native/dense`](../native/dense), which fixes $n = 2$. **Rattle has checked its postconditions and totality for that dimension only**, in [this job](https://github.com/0xR3da/rattle-graph/actions/runs/51065416304/job/157672133969). See [native-dense.md](native-dense.md) for the evidence and its limits. The statements below for general $n$ are not proved in Rattle.
+This is the contract for the first native Rattle kernel, [`native/dense`](../native/dense), which fixes $n = 2$. **Rattle has checked its postconditions and totality for that dimension only**, in [this job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424). See [native-dense.md](native-dense.md) for the evidence and its limits. The statements below for general $n$ are not proved in Rattle.
 
 Let $a, b \in \text{u8}^n$, $A \in \text{u8}^{n \times n}$, and $x \in \text{u8}^n$.
 

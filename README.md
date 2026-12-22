@@ -18,7 +18,7 @@ pub fn matvec(m: [[u8; 2]; 2], x: [u8; 2]) -> [u32; 2]
 
 For example, `matvec([[255, 73], [255, 72]], [255, 7])` is `[65536, 65529]`, whose first entry would wrap to 0 in a `u16`.
 
-**What is proved:** for every input, `widening_mul`, `dot`, and `matvec` return the exact integer result, never overflow or panic, and terminate. Rattle checked this in [a CI job](https://github.com/0xR3da/rattle-graph/actions/runs/51065416304/job/157672133969) at commit [`5eff172`](https://github.com/0xR3da/rattle-linalg/commit/5eff172), and the crate's tests passed there.
+**What is proved:** for every input, `widening_mul`, `dot`, and `matvec` return the exact integer result, never overflow or panic, and terminate. Rattle checked this in [a CI job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424) at commit [`5eff172`](https://github.com/0xR3da/rattle-linalg/commit/5eff172), and the crate's tests passed there.
 
 **What is not proved:** the Python models, any other dimension, any floating-point code, and the Rattle compiler itself. No `f64` solver or releases exist yet. [docs/native-dense.md](docs/native-dense.md) has the evidence and its limits.
 
@@ -77,7 +77,7 @@ For $n = 2$, $\gamma_7 = \frac{7u}{1 - 7u} \approx 7.77 \times 10^{-16}$ (proof 
 
 ## Installation, Benchmarks, and CI
 
-No package exists yet. A reproducible baseline benchmark for the Python exact reference model lives in [benchmarks/reference.py](benchmarks/reference.py) (see [benchmarks/README.md](benchmarks/README.md) for methodology and limits). Regular [CI](.github/workflows/tests.yml) runs only the Python tests and example (no Rattle compiler); native checks run separately against a pinned Rattle commit via [native/check.sh](native/check.sh), and passed in [this job](https://github.com/0xR3da/rattle-graph/actions/runs/51065416304/job/157672133969). Clone to review or run them:
+No package exists yet. A reproducible baseline benchmark for the Python exact reference model lives in [benchmarks/reference.py](benchmarks/reference.py) (see [benchmarks/README.md](benchmarks/README.md) for methodology and limits). Regular [CI](.github/workflows/tests.yml) runs only the Python tests and example (no Rattle compiler); native checks run separately against a pinned Rattle commit via [native/check.sh](native/check.sh), and passed in [this job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424). Clone to review or run them:
 
 ```bash
 git clone https://github.com/0xR3da/rattle-linalg.git
