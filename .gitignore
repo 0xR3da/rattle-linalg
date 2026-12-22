@@ -13,6 +13,7 @@ build/
 dist/
 *.log
 .cache/
+__pycache__/
 
 # Local benchmark or scratch outputs
 bench-results/

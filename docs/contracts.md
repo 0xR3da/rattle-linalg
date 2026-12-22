@@ -1,6 +1,6 @@
 # Draft Contract Proposal: Dense Linear Solvers
 
-> **Status:** Draft specification for human review. Pseudocode below is illustrative and non-runnable.
+> **Status:** Draft specification for human review. Pseudocode below is illustrative and non-runnable. Only section 3 has an executable model, in Python.
 
 > **Rattle review note:** Per the [Rattle Guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md), `requires` states proof obligations discharged by the caller, `ensures` states guarantees established on return, and mathematical definitions are expected to live as AnTT definitions under `specs/`. The contract notation in this document is conceptual and not real Rattle syntax.
 
@@ -49,6 +49,14 @@ Over $\mathbb{Q}$, standard Cholesky $LL^T$ is not closed because diagonal entri
   2. If `Err(NonPositiveDefinite(k))`:
      - $0 \le k < n$ is the smallest index whose Schur complement pivot satisfies $D_k \le 0$, witnessing that $A$ is not SPD.
 - **Empty case ($n = 0$):** Always returns `Ok({ L: (), D: [], x: [] })`.
+
+### Executable Reference Model
+
+[reference/exact_ldlt.py](../reference/exact_ldlt.py) models this section in Python; it is tested, not proven.
+
+- **Results:** `Ok` is an `LdltSolve(L, D, x)` value and `Err` is a `NonPositiveDefinite(index)` value, with indices starting at 0.
+- **Caller obligations:** Dimensions and symmetry are checked at run time. Violations raise `ValueError` and are never reported as `SpdError`. Entries other than `int` or `Fraction` raise `TypeError`; floats are refused because they may already have been rounded. Matrices, rows, and vectors must be plain `list` or `tuple` objects; subclasses (including named tuples) also raise `TypeError`, because they can iterate and index differently.
+- **Certificate:** [reference/certificate.py](../reference/certificate.py) checks all four `Ok` postconditions by multiplication alone and raises `CertificateError` on any malformed or false witness, including `list` or `tuple` subclasses. It does not cover `Err` results; the tests compare those indices with the first nonpositive leading principal minor (Sylvester's criterion).
 
 ## 4. Floating-Point Cholesky Factorization and Solve (`f64`)
 

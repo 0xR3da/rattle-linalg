@@ -2,6 +2,8 @@
 
 This document collects concrete boundary cases for reviewing the contracts in [docs/contracts.md](../docs/contracts.md). Each case highlights a failure mode or subtle distinction between exact arithmetic (`Rational`) and IEEE 754 floating point (`f64`).
 
+The exact (`Rational`) behavior in cases 1, 2, 3, and 7 is tested in [tests/test_exact_ldlt.py](../tests/test_exact_ldlt.py), and case 3 can be run with [exact_spd.py](exact_spd.py). No `f64` solver behavior is tested yet.
+
 ## 1. Empty Dimensions ($n = 0$)
 
 - **Input:** $A \in \mathbb{F}^{0 \times 0}$, $b \in \mathbb{F}^0$.

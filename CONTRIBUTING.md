@@ -6,14 +6,28 @@ This repository is currently in the **early design and specification phase**. It
 
 ## What Is Helpful Right Now
 
-Because there is no runnable codebase yet, the highest-value contributions are:
+The only runnable code is the exact Python reference model in `reference/`, so the highest-value contributions are:
 
 - **Contract reviews:** Critique preconditions, postconditions, error taxonomies, and proof obligations in [docs/contracts.md](docs/contracts.md).
 - **Numerical edge cases:** Add or refine tricky cases in [examples/edge-cases.md](examples/edge-cases.md) (singular inputs, ill-conditioning, overflow, subnormals, empty dimensions, or symmetry conventions).
 - **Mathematical verification:** Check every inequality, error bound, rounding constant, and worked example for soundness.
+- **Reference model checks:** Report or add a test for any input where [reference/](reference/) disagrees with section 3 of the contracts.
 - **Alignment with Rattle:** Note updates to [Rattle](https://github.com/anthropics/rattle) or sibling project [rattle-graph](https://github.com/0xR3da/rattle-graph) that affect contract expressiveness or shared sparse/matrix interfaces.
 
-Please do not submit speculative implementation code, CI workflows, or build scripts until the specification and target Rattle toolchain are agreed upon.
+Please do not submit speculative Rattle or `f64` implementation code, further CI workflows, or build scripts until the specification and target Rattle toolchain are agreed upon.
+
+## Changing the Reference Model
+
+- Use only the Python standard library and exact `int`/`Fraction` arithmetic; never convert floats silently.
+- Keep `reference/certificate.py` independent: it must not import the solver, factorize, or solve.
+- Write the failing test first, then run both commands from the repository root:
+
+```bash
+python3 -m unittest discover -s tests
+python3 -m examples.exact_spd
+```
+
+- Describe results as tested, not proven or verified.
 
 ## Standards for Specification Proposals
 
@@ -28,4 +42,5 @@ Please do not submit speculative implementation code, CI workflows, or build scr
 - Changes are focused and concise, with no unrelated files or generated artifacts.
 - Links between `README.md`, `docs/`, and `examples/` stay consistent.
 - Mathematical statements and numerical examples are double-checked.
+- Reference model tests and the runnable example pass.
 - Contributions are submitted under the repository's MIT License (see [LICENSE](LICENSE)).
