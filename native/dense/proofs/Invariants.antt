@@ -1,0 +1,17 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌*◌, ◌+◌, ◌-◌, ◌≤◌
+from Rattle.dense.crate.given {𝓁} use dot_bounded-given
+from Rattle.dense.specs use dot
+from native.List use drop
+from std.Path use ◌≡◌
+
+abbrev pub dot_bounded : dot_bounded-given
+dot_bounded = record {
+  loop-index = λ now.
+      (now.index ≤ now.len)
+      × (now.sum ≤ now.index * 65025)
+      × (now.sum + dot (drop now.index now.a.now) (drop now.index now.b.now)
+        ≡ dot now.a.now now.b.now);
+  loop-index-measure = λ now. now.len - now.index;
+}

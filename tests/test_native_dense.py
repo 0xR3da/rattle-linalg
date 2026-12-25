@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from reference.exact_widening import exact_dot, exact_matvec
+from reference.exact_widening import MAX_LEN, U32_MAX, exact_dot, exact_matvec
 
 ROOT = Path(__file__).resolve().parent.parent
 NATIVE = ROOT / "native"
@@ -23,11 +23,46 @@ MATVEC_TEST = re.compile(
     r"#\[test\]\s*fn (\w+)\(\) \{\s*assert!\(matvec\((\[\[.*?\]\]), (\[[^\]]*\])\) == (\[[^\]]*\])\);\s*\}"
 )
 DOT_TEST = re.compile(r"assert!\(dot\((\[[^\]]*\]), (\[[^\]]*\])\) == (\d+)\);")
+DOT_BOUNDED_LIT_TEST = re.compile(r"assert!\(dot_bounded\(&(\[[^\]]*\]), &(\[[^\]]*\])\) == (\d+)\);")
+DOT_SLICE_LIT_SOME_TEST = re.compile(
+    r"assert!\(dot_slice\(&(\[[^\]]*\]), &(\[[^\]]*\])\) == Some\((\d+)\)\);"
+)
+DOT_SLICE_LIT_NONE_TEST = re.compile(
+    r"assert!\(dot_slice\(&(\[[^\]]*\]), &(\[[^\]]*\])\) == None\);"
+)
+REPEAT_ARRAY_DEF = re.compile(
+    r"let (\w+): \[u8; (\w+)\] = \[(\d+); (\w+)\];"
+)
+DOT_BOUNDED_VAR_TEST = re.compile(r"assert!\(dot_bounded\(&(\w+), &(\w+)\) == (\d+)\);")
+DOT_SLICE_VAR_SOME_TEST = re.compile(r"assert!\(dot_slice\(&(\w+), &(\w+)\) == Some\((\d+)\)\);")
+DOT_SLICE_VAR_NONE_TEST = re.compile(r"assert!\(dot_slice\(&(\w+), &(\w+)\) == None\);")
+
+
+def _resolve_len(token, max_dot_len):
+    return max_dot_len if token == "MAX_DOT_LEN" else int(token)
 
 
 class NativeFixtureTests(unittest.TestCase):
     def setUp(self):
+        self.lib_source = (CRATE / "src" / "lib.rt").read_text()
         self.source = (CRATE / "src" / "tests.rt").read_text()
+
+    def _max_dot_len(self):
+        match = re.search(r"pub const MAX_DOT_LEN: usize = (\d+);", self.lib_source)
+        self.assertIsNotNone(match, "MAX_DOT_LEN constant missing from src/lib.rt")
+        return int(match.group(1))
+
+    def _repeat_arrays(self):
+        max_dot_len = self._max_dot_len()
+        arrays = {}
+        for name, type_len, value, repeat_len in REPEAT_ARRAY_DEF.findall(self.source):
+            self.assertEqual(type_len, repeat_len)
+            length = _resolve_len(type_len, max_dot_len)
+            entry = int(value)
+            if name in arrays:
+                self.assertEqual(arrays[name], (entry, length))
+            arrays[name] = (entry, length)
+        return arrays
 
     def test_matvec_cases_are_the_2d_fixtures_and_match_the_oracle(self):
         fixtures = json.loads((ROOT / "tests" / "fixtures" / "widening_matvec.json").read_text())
@@ -48,8 +83,114 @@ class NativeFixtureTests(unittest.TestCase):
             with self.subTest(a=a, b=b):
                 self.assertEqual(exact_dot(json.loads(a), json.loads(b)), int(result))
 
+    def test_dot_slice_and_bounded_cover_empty_3d_fixtures_and_beyond_2d(self):
+        slice_cases = [
+            (tuple(json.loads(a)), tuple(json.loads(b)), int(res))
+            for a, b, res in DOT_SLICE_LIT_SOME_TEST.findall(self.source)
+        ]
+        bounded_cases = [
+            (tuple(json.loads(a)), tuple(json.loads(b)), int(res))
+            for a, b, res in DOT_BOUNDED_LIT_TEST.findall(self.source)
+        ]
+        self.assertTrue(slice_cases)
+        self.assertTrue(bounded_cases)
+
+        for label, cases in (("dot_slice", slice_cases), ("dot_bounded", bounded_cases)):
+            for a, b, result in cases:
+                with self.subTest(fn=label, a=a, b=b):
+                    self.assertEqual(exact_dot(a, b), result)
+
+        # Empty case must be covered for both entry points.
+        self.assertIn(((), (), 0), slice_cases)
+        self.assertIn(((), (), 0), bounded_cases)
+
+        # Every 3D fixture row dot product must be covered by dot_slice.
+        fixtures = json.loads((ROOT / "tests" / "fixtures" / "widening_matvec.json").read_text())
+        expected_3d = {
+            (tuple(row), tuple(case["x"]), expected)
+            for case in fixtures
+            if len(case["x"]) == 3
+            for row, expected in zip(case["A"], case["y"])
+        }
+        self.assertTrue(expected_3d.issubset(set(slice_cases)))
+
+        # Lengths beyond 3D (e.g., 1D and >= 4D) are exercised as well.
+        lengths = {len(a) for a, _, _ in slice_cases}
+        self.assertIn(1, lengths)
+        self.assertTrue(any(n >= 4 for n in lengths))
+
+    def test_dot_slice_mismatch_cases_match_the_oracle(self):
+        cases = [
+            (tuple(json.loads(a)), tuple(json.loads(b)))
+            for a, b in DOT_SLICE_LIT_NONE_TEST.findall(self.source)
+        ]
+        self.assertTrue(cases)
+        for a, b in cases:
+            with self.subTest(a=a, b=b):
+                self.assertNotEqual(len(a), len(b))
+                with self.assertRaises(ValueError):
+                    exact_dot(a, b)
+        self.assertTrue(any(len(a) == 0 and len(b) > 0 for a, b in cases))
+        self.assertTrue(any(len(a) > 0 and len(b) == 0 for a, b in cases))
+        self.assertTrue(any(len(a) > 0 and len(b) > 0 for a, b in cases))
+
+    def test_dot_slice_bounds_are_tight_and_match_the_oracle(self):
+        max_dot_len = self._max_dot_len()
+        self.assertEqual(max_dot_len, MAX_LEN)
+        self.assertLessEqual(max_dot_len * 255 * 255, U32_MAX)
+        self.assertGreater((max_dot_len + 1) * 255 * 255, U32_MAX)
+
+        arrays = self._repeat_arrays()
+        slice_some = DOT_SLICE_VAR_SOME_TEST.findall(self.source)
+        bounded_var = DOT_BOUNDED_VAR_TEST.findall(self.source)
+        slice_none = DOT_SLICE_VAR_NONE_TEST.findall(self.source)
+        self.assertTrue(slice_some)
+        self.assertTrue(bounded_var)
+        self.assertTrue(slice_none)
+
+        saw_max_slice = False
+        for left, right, result in slice_some:
+            v1, n1 = arrays[left]
+            v2, n2 = arrays[right]
+            with self.subTest(fn="dot_slice", left=left, right=right):
+                self.assertEqual(exact_dot([v1] * n1, [v2] * n2), int(result))
+            if v1 == 255 and v2 == 255 and n1 == MAX_LEN and n2 == MAX_LEN:
+                saw_max_slice = True
+        self.assertTrue(saw_max_slice)
+
+        saw_max_bounded = False
+        for left, right, result in bounded_var:
+            v1, n1 = arrays[left]
+            v2, n2 = arrays[right]
+            with self.subTest(fn="dot_bounded", left=left, right=right):
+                self.assertEqual(exact_dot([v1] * n1, [v2] * n2), int(result))
+            if v1 == 255 and v2 == 255 and n1 == MAX_LEN and n2 == MAX_LEN:
+                saw_max_bounded = True
+        self.assertTrue(saw_max_bounded)
+
+        none_shapes = set()
+        for left, right in slice_none:
+            v1, n1 = arrays[left]
+            v2, n2 = arrays[right]
+            none_shapes.add((n1, n2))
+            with self.subTest(fn="dot_slice_none", left=left, right=right):
+                with self.assertRaises(ValueError):
+                    exact_dot([v1] * n1, [v2] * n2)
+        self.assertIn((MAX_LEN + 1, MAX_LEN + 1), none_shapes)
+        self.assertIn((MAX_LEN, MAX_LEN + 1), none_shapes)
+        self.assertIn((MAX_LEN + 1, MAX_LEN), none_shapes)
+
     def test_every_assertion_was_compared(self):
-        compared = len(MATVEC_TEST.findall(self.source)) + len(DOT_TEST.findall(self.source))
+        compared = (
+            len(MATVEC_TEST.findall(self.source))
+            + len(DOT_TEST.findall(self.source))
+            + len(DOT_BOUNDED_LIT_TEST.findall(self.source))
+            + len(DOT_SLICE_LIT_SOME_TEST.findall(self.source))
+            + len(DOT_SLICE_LIT_NONE_TEST.findall(self.source))
+            + len(DOT_BOUNDED_VAR_TEST.findall(self.source))
+            + len(DOT_SLICE_VAR_SOME_TEST.findall(self.source))
+            + len(DOT_SLICE_VAR_NONE_TEST.findall(self.source))
+        )
         self.assertEqual(self.source.count("assert!"), compared)
 
 
@@ -58,7 +199,14 @@ class NoEscapeHatchTests(unittest.TestCase):
         files = [p for p in CRATE.rglob("*") if p.suffix in (".rt", ".antt", ".bazel")]
         self.assertEqual(
             {str(p.relative_to(CRATE)) for p in files},
-            {"BUILD.bazel", "src/lib.rt", "src/tests.rt", "specs/Lib.antt", "proofs/Lib.antt"},
+            {
+                "BUILD.bazel",
+                "src/lib.rt",
+                "src/tests.rt",
+                "specs/Lib.antt",
+                "proofs/Lib.antt",
+                "proofs/Invariants.antt",
+            },
         )
         banned = r"unproved|proved\s*=|axiom|admit|sorry|unsafe|partial|dialect|ignore|\?|\{!"
         for path in files:
@@ -67,9 +215,66 @@ class NoEscapeHatchTests(unittest.TestCase):
 
     def test_every_public_function_is_total_with_a_postcondition(self):
         source = (CRATE / "src" / "lib.rt").read_text()
-        contracted = re.findall(r"#\[total\]\npub fn (\w+)\([^)]*\) -> [^\n]+\n    ensures \{", source)
-        self.assertEqual(contracted, ["widening_mul", "dot", "matvec"])
+        contracted = re.findall(
+            r"#\[total\]\npub fn (\w+)\([^)]*\) -> [^\n]+\n(?:    requires \{[^\n]+\}\n)?    ensures \{",
+            source,
+        )
+        self.assertEqual(contracted, ["widening_mul", "dot", "matvec", "dot_bounded", "dot_slice"])
         self.assertEqual(re.findall(r"\bfn (\w+)", source), contracted)
+
+    def test_slice_contracts_and_proof_structure_match_natural_spec(self):
+        lib = (CRATE / "src" / "lib.rt").read_text()
+        specs = (CRATE / "specs" / "Lib.antt").read_text()
+        invariants = (CRATE / "proofs" / "Invariants.antt").read_text()
+        proofs = (CRATE / "proofs" / "Lib.antt").read_text()
+
+        # Existing natural spec stays intact.
+        self.assertIn("abbrev pub dot : List ℕ → List ℕ → ℕ", specs)
+        self.assertIn("dot (x ∷ xs) (y ∷ ys) = x * y + dot xs ys", specs)
+
+        # dot_bounded requires matching lengths <= 66051 and ensures specs.dot.
+        self.assertIn(
+            "pub fn dot_bounded(a: &[u8], b: &[u8]) -> u32\n"
+            "    requires { (length a.now ≡ length b.now) × (length a.now ≤ 66051) }\n"
+            "    ensures { result ≡ specs.dot a.now b.now }",
+            lib,
+        )
+        # dot_slice has no requires and characterizes both Some and None against specs.dot.
+        self.assertIn(
+            "pub fn dot_slice(a: &[u8], b: &[u8]) -> Option<u32>\n"
+            "    ensures {",
+            lib,
+        )
+        self.assertIn(
+            "| Some total ↦ (length a.now ≡ length b.now) × (length a.now ≤ 66051) × (total ≡ specs.dot a.now b.now)",
+            lib,
+        )
+        self.assertIn(
+            "| None ↦ ¬ ((length a.now ≡ length b.now) × (length a.now ≤ 66051))",
+            lib,
+        )
+
+        # Loop invariant and termination measure for dot_bounded.
+        self.assertIn("abbrev pub dot_bounded : dot_bounded-given", invariants)
+        self.assertIn("now.index ≤ now.len", invariants)
+        self.assertIn("now.sum ≤ now.index * 65025", invariants)
+        self.assertIn(
+            "now.sum + dot (drop now.index now.a.now) (drop now.index now.b.now)",
+            invariants,
+        )
+        self.assertIn("loop-index-measure = λ now. now.len - now.index;", invariants)
+
+        # Proofs discharge loop preservation and return goal alongside existing 2D goals.
+        for export in (
+            "pub widening_mul-prove : needs.widening_mul-prove-goal",
+            "pub dot-returns : needs.dot-returns-goal",
+            "pub matvec-returns : needs.matvec-returns-goal",
+            "pub dot_bounded-loop-index-preserved : needs.dot_bounded-loop-index-preserved-goal",
+            "pub dot_bounded-returns : needs.dot_bounded-returns-goal",
+            "pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic",
+        ):
+            with self.subTest(export=export):
+                self.assertIn(export, proofs)
 
 
 class CheckScriptTests(unittest.TestCase):

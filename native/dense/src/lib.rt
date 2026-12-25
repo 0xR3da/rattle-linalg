@@ -1,7 +1,12 @@
-//! An exact product of a 2 by 2 `u8` matrix and a vector, widened to `u32`.
+//! Exact `u8` to `u32` widening dot products (arbitrary-length slices and fixed 2D)
+//! and 2 by 2 matrix-vector products.
 
 #[cfg(test)]
 mod tests;
+
+/// Largest slice length for which every `u8` dot product fits in `u32`:
+/// `floor((2^32 - 1) / (255 * 255)) = 66051`.
+pub const MAX_DOT_LEN: usize = 66051;
 
 /// The exact product. Its bound lets a caller add several without overflow.
 #[total]
@@ -31,4 +36,41 @@ pub fn matvec(m: [[u8; 2]; 2], x: [u8; 2]) -> [u32; 2]
     let [first, second] = m;
     prove! { args.m ≡ [ first, second ] };
     [dot(first, x), dot(second, x)]
+}
+
+/// Exact dot product over the natural numbers for equal-length slices up to `MAX_DOT_LEN`.
+#[total]
+pub fn dot_bounded(a: &[u8], b: &[u8]) -> u32
+    requires { (length a.now ≡ length b.now) × (length a.now ≤ 66051) }
+    ensures { result ≡ specs.dot a.now b.now }
+{
+    let len = a.len();
+    let mut index: usize = 0;
+    let mut sum: u32 = 0;
+    while index < len {
+        sum = sum + widening_mul(a[index], b[index]);
+        index += 1;
+    }
+    sum
+}
+
+/// Checked exact dot product over the natural numbers for slices of any length.
+/// Returns `Some(specs.dot a b)` when lengths match and are at most `MAX_DOT_LEN`, else `None`.
+#[total]
+pub fn dot_slice(a: &[u8], b: &[u8]) -> Option<u32>
+    ensures {
+        elim result [
+          | Some total ↦ (length a.now ≡ length b.now) × (length a.now ≤ 66051) × (total ≡ specs.dot a.now b.now)
+          | None ↦ ¬ ((length a.now ≡ length b.now) × (length a.now ≤ 66051))
+        ]
+    }
+{
+    let len = a.len();
+    if len != b.len() {
+        return None;
+    }
+    if len > MAX_DOT_LEN {
+        return None;
+    }
+    Some(dot_bounded(a, b))
 }

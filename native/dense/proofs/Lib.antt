@@ -1,8 +1,10 @@
 from RattleGenerated.Prelude use ThisTarget
 mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
 from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use drop_next
 use Rattle.dense.crate.needs {𝓁} as needs
 from Rattle.dense.specs use dot, matvec
+from native.List use drop, drop_of_length-le, length
 from native.Nat use mul-le-mul
 from std.List use List, [], ◌∷◌
 from std.Path use ap, ◌∙◌, ◌≡◌
@@ -22,6 +24,16 @@ matvec_of_two : (m : List (List ℕ)) (x first second : List ℕ)
     → matvec m x ≡ [ dot first x, dot second x ]
 matvec_of_two _ x _ _ m-is = ap (λ it. matvec it x) m-is
 
+dot_drop_step : (a b : List ℕ) (i x y : ℕ)
+    → drop i a ≡ x ∷ drop (i + 1) a
+    → drop i b ≡ y ∷ drop (i + 1) b
+    → dot (drop i a) (drop i b) ≡ x * y + dot (drop (i + 1) a) (drop (i + 1) b)
+dot_drop_step a b i x y a-is b-is =
+    ap (λ it. dot it (drop i b)) a-is ∙ ap (λ it. dot (x ∷ drop (i + 1) a) it) b-is
+
+dot_drop_empty : (a b : List ℕ) (i : ℕ) → length a ≤ i → dot (drop i a) (drop i b) ≡ 0
+dot_drop_empty a b i past = ap (λ it. dot it (drop i b)) (drop_of_length-le a {i = i} past)
+
 -- The one nonlinear fact. The casts and the overflow goals are left to the default tactic.
 pub widening_mul-prove : needs.widening_mul-prove-goal
 widening_mul-prove it =
@@ -34,3 +46,13 @@ dot-returns it = grind (dot_of_two _ _ _ _ _ _ it.prove.0 it.prove.1)
 
 pub matvec-returns : needs.matvec-returns-goal
 matvec-returns it = grind (matvec_of_two _ it.args.x _ _ it.prove)
+
+pub dot_bounded-loop-index-preserved : needs.dot_bounded-loop-index-preserved-goal
+dot_bounded-loop-index-preserved it =
+    grind (dot_drop_step it.args.a.now it.args.b.now it.loop-index.index _ _
+      (drop_next it.args.a.now it.loop-index.index it.element-a.is)
+      (drop_next it.args.b.now it.loop-index.index it.element-b.is))
+
+pub dot_bounded-returns : needs.dot_bounded-returns-goal
+dot_bounded-returns it =
+    grind (dot_drop_empty it.args.a.now it.args.b.now it.loop-index.index grind)

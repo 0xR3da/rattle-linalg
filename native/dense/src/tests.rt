@@ -1,6 +1,7 @@
-//! The 2D cases of tests/fixtures/widening_matvec.json, by the same names. A Python test compares them.
+//! The 2D cases of tests/fixtures/widening_matvec.json, plus arbitrary-length slice dot cases
+//! (empty, 1D-4D, 3D fixture rows, mismatches, and length/overflow bounds). A Python test compares them.
 
-use crate::{dot, matvec};
+use crate::{MAX_DOT_LEN, dot, dot_bounded, dot_slice, matvec};
 
 #[test]
 fn zero_2() {
@@ -31,4 +32,61 @@ fn max_2() {
 fn dots() {
     assert!(dot([1, 2], [3, 4]) == 11);
     assert!(dot([255, 255], [255, 255]) == 130050);
+}
+
+#[test]
+fn dot_slice_empty() {
+    assert!(dot_slice(&[], &[]) == Some(0));
+    assert!(dot_bounded(&[], &[]) == 0);
+}
+
+#[test]
+fn dot_slice_3d_fixtures() {
+    assert!(dot_slice(&[0, 0, 0], &[0, 0, 0]) == Some(0));
+    assert!(dot_slice(&[1, 2, 3], &[1, 0, 2]) == Some(7));
+    assert!(dot_slice(&[4, 5, 6], &[1, 0, 2]) == Some(16));
+    assert!(dot_slice(&[7, 8, 9], &[1, 0, 2]) == Some(25));
+    assert!(dot_slice(&[0, 1, 0], &[10, 20, 30]) == Some(20));
+    assert!(dot_slice(&[0, 0, 1], &[10, 20, 30]) == Some(30));
+    assert!(dot_slice(&[1, 0, 0], &[10, 20, 30]) == Some(10));
+    assert!(dot_slice(&[255, 2, 0], &[255, 255, 1]) == Some(65535));
+    assert!(dot_slice(&[255, 2, 1], &[255, 255, 1]) == Some(65536));
+    assert!(dot_slice(&[0, 0, 255], &[255, 255, 1]) == Some(255));
+    assert!(dot_slice(&[255, 255, 255], &[255, 255, 255]) == Some(195075));
+    assert!(dot_bounded(&[255, 255, 255], &[255, 255, 255]) == 195075);
+}
+
+#[test]
+fn dot_slice_varied_lengths() {
+    assert!(dot_slice(&[255], &[255]) == Some(65025));
+    assert!(dot_slice(&[1, 2], &[3, 4]) == Some(11));
+    assert!(dot_slice(&[255, 255], &[255, 255]) == Some(130050));
+    assert!(dot_slice(&[1, 2, 3, 4], &[5, 6, 7, 8]) == Some(70));
+    assert!(dot_slice(&[255, 255, 255, 255], &[255, 255, 255, 255]) == Some(260100));
+    assert!(dot_bounded(&[1, 2, 3, 4], &[5, 6, 7, 8]) == 70);
+}
+
+#[test]
+fn dot_slice_mismatches() {
+    assert!(dot_slice(&[], &[1]) == None);
+    assert!(dot_slice(&[1], &[]) == None);
+    assert!(dot_slice(&[1, 2], &[1]) == None);
+    assert!(dot_slice(&[1], &[1, 2]) == None);
+    assert!(dot_slice(&[1, 2, 3], &[1, 2, 3, 4]) == None);
+}
+
+#[test]
+fn dot_slice_max_bound() {
+    let full: [u8; MAX_DOT_LEN] = [255; MAX_DOT_LEN];
+    assert!(dot_slice(&full, &full) == Some(4294966275));
+    assert!(dot_bounded(&full, &full) == 4294966275);
+}
+
+#[test]
+fn dot_slice_over_bound() {
+    let full: [u8; MAX_DOT_LEN] = [255; MAX_DOT_LEN];
+    let too_long: [u8; 66052] = [0; 66052];
+    assert!(dot_slice(&too_long, &too_long) == None);
+    assert!(dot_slice(&full, &too_long) == None);
+    assert!(dot_slice(&too_long, &full) == None);
 }
