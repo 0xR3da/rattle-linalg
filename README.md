@@ -20,7 +20,7 @@ For example, `matvec([[255, 73], [255, 72]], [255, 7])` is `[65536, 65529]`, who
 
 **What is proved:** for every input, `widening_mul`, `dot`, and `matvec` return the exact integer result, never overflow or panic, and terminate. Rattle checked this in [a CI job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424) at commit [`5eff172`](https://github.com/0xR3da/rattle-linalg/commit/5eff172), and the crate's tests passed there.
 
-**What is not proved:** the Python models, any other dimension, any floating-point code, and the Rattle compiler itself. No `f64` solver or releases exist yet. [docs/native-dense.md](docs/native-dense.md) has the evidence and its limits.
+**What is not proved:** the Python models, any other dimension, any floating-point code, and the Rattle compiler itself. No `f64` solver or upstream release of this repository exists yet (see [Installation](#installation) for the unofficial Bazel mirror of `dense`). [docs/native-dense.md](docs/native-dense.md) has the evidence and its limits.
 
 This is an independent community project by `0xR3da`, not affiliated with Anthropic, developed alongside sibling repository [rattle-graph](https://github.com/0xR3da/rattle-graph).
 
@@ -33,6 +33,35 @@ native/check.sh /path/to/rattle-clone
 ```
 
 It builds `//dense:dense` with its proofs and runs `//dense:dense_test`. The CI job above is in `rattle-graph` because both repositories use the compiler cached there, which [an earlier run](https://github.com/0xR3da/rattle-graph/actions/runs/50955927716) bootstrapped from source. The job checks out this repository and runs the same script.
+
+## Installation
+
+The native `dense` crate is available via the unofficial [Rattle on Legs](https://rattle.onle.gs) Bazel registry mirror maintained by @papaonlegs; this is a third-party mirror, not an upstream release of `rattle-linalg`. It packages commit [`c109fdf`](https://github.com/0xR3da/rattle-linalg/commit/c109fdf) with a license and version (`0.0.0-20261222`) overlay (`native/` is unchanged from the proved [`5eff172`](https://github.com/0xR3da/rattle-linalg/commit/5eff172)).
+
+In your root `MODULE.bazel`:
+
+```starlark
+bazel_dep(name = "rattle")
+bazel_dep(name = "rattle_linalg", version = "0.0.0-20261222")
+
+single_version_override(
+    module_name = "rattle_linalg",
+    registry = "https://rattle.onle.gs",
+)
+```
+
+Depend on `@rattle_linalg//dense:dense` in your `BUILD.bazel` target and import it in Rattle with `use dense::matvec;`.
+
+With Bazel 9.3.1 and a bootstrapped upstream Rattle checkout pinned to `3237c14` (x86-64 Linux with AVX2), build or test with `--define=checked=off` so proofs are checked:
+
+```bash
+bazel build \
+  --override_module=rattle=/path/to/bootstrapped-upstream/rattle \
+  --define=checked=off \
+  //your:target
+```
+
+A verified [consumer example](https://github.com/0xR3da/rattle-graph/tree/36d8cfb/ci/consumer) passed in [this CI run](https://github.com/0xR3da/rattle-graph/actions/runs/51853531629). The package covers only the proved 2 by 2 `u8`-to-`u32` `dense` crate (`widening_mul`, `dot`, `matvec`), not other dimensions, `Rational`, `f64`, or the Python models; as [docs/native-dense.md](docs/native-dense.md) notes, relying on its contracts still depends on verifying the consuming program.
 
 ## Why Separate Exact and Floating-Point Contracts
 
@@ -75,9 +104,9 @@ For $n = 2$, $\gamma_7 = \frac{7u}{1 - 7u} \approx 7.77 \times 10^{-16}$ (proof 
 - **Phase 2:** `f64` Cholesky, pivoted `LU`, Householder `QR`, and scaled norms with backward-error proof targets.
 - **Phase 3:** Iterative solvers (CG, GMRES) and sparse kernels aligned with [rattle-graph](https://github.com/0xR3da/rattle-graph).
 
-## Installation, Benchmarks, and CI
+## Benchmarks and CI
 
-No package exists yet. A reproducible baseline benchmark for the Python exact reference model lives in [benchmarks/reference.py](benchmarks/reference.py) (see [benchmarks/README.md](benchmarks/README.md) for methodology and limits). Regular [CI](.github/workflows/tests.yml) runs only the Python tests and example (no Rattle compiler); native checks run separately against a pinned Rattle commit via [native/check.sh](native/check.sh), and passed in [this job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424). Clone to review or run them:
+A reproducible baseline benchmark for the Python exact reference model lives in [benchmarks/reference.py](benchmarks/reference.py) (see [benchmarks/README.md](benchmarks/README.md) for methodology and limits). Regular [CI](.github/workflows/tests.yml) runs only the Python tests and example (no Rattle compiler); native checks run separately against a pinned Rattle commit via [native/check.sh](native/check.sh), and passed in [this job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424). Clone to review or run them:
 
 ```bash
 git clone https://github.com/0xR3da/rattle-linalg.git
