@@ -1,6 +1,6 @@
 # Draft Contract Proposal: Dense Linear Solvers
 
-> **Status:** Draft specification for human review. Pseudocode below is illustrative and non-runnable. Sections 3 and 5 have executable models, in Python, and section 5 also has a Rattle crate, machine-checked for dimension 2. Every other section is unproved.
+> **Status:** Draft specification for human review. Pseudocode below is illustrative and non-runnable. Sections 3 and 5 have executable models in Python, and section 5 also has a Rattle crate (`native/dense`), machine-checked for bounded slice dot products (up to length `66051`) and fixed 2 by 2 `matvec`. General-dimension `matvec` and every other section are unproved.
 
 > **Rattle review note:** Per the [Rattle Guide](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md), `requires` states proof obligations discharged by the caller, `ensures` states guarantees established on return, and mathematical definitions are expected to live as AnTT definitions under `specs/`. The contract notation in this document is conceptual and not real Rattle syntax.
 
@@ -83,19 +83,24 @@ Solves $Ax = b$ for $A \in \text{f64}^{n \times n}$ and $b \in \text{f64}^n$ via
 
 ## 5. Exact Widening Dot and Matrix-Vector Product (`u8` to `u32`)
 
-This is the contract for the first native Rattle kernel, [`native/dense`](../native/dense). **Rattle has machine-checked its 2D postconditions and totality only**, in [this job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424). Candidate arbitrary-length slice dot functions (`dot_bounded`, `dot_slice`, `MAX_DOT_LEN = 66051`) and their AnTT proofs have been added to `native/dense` pending real Rattle CI via `native/check.sh`. See [native-dense.md](native-dense.md) for the evidence and its limits. General-dimension `matvec` is not yet implemented or proved in Rattle.
+This is the contract for the first native Rattle kernel, [`native/dense`](../native/dense). **Rattle has machine-checked totality and exact postconditions for bounded slice dot products (`dot_bounded`, `dot_slice`, up to `MAX_DOT_LEN = 66051`) and fixed 2D `widening_mul`, `dot`, and `matvec`**, proving `//dense:dense` and passing `//dense:dense_test` at commit [`79059e0`](https://github.com/0xR3da/rattle-linalg/commit/79059e0) in [this CI job](https://github.com/0xR3da/rattle-graph/actions/runs/51854750086/job/160315637317) (pinned to Rattle `3237c14`). See [native-dense.md](native-dense.md) for the evidence and its limits. Slice or general-dimension `matvec` is not implemented or proved in Rattle.
 
 Let $a, b \in \text{u8}^n$, $A \in \text{u8}^{n \times n}$, and $x \in \text{u8}^n$.
 
-- **Preconditions:** Matching dimensions and $n \le 66051$. For fixed $n = 2$ or $n = 3$ there is nothing for the caller to prove.
-- **Result type:** `u32` for dot and `Vector<u32, n>` for matrix-vector product; there is no error case.
+- **Preconditions:**
+  - Statically bounded forms (`dot_bounded`, fixed-size `dot`, and fixed 2D `matvec`): matching dimensions and $n \le 66051$. For fixed $n = 2$ or $n = 3$ there is nothing for the caller to prove; for slices (`dot_bounded`), the caller must prove `(length a.now ≡ length b.now) × (length a.now ≤ 66051)`.
+  - Checked slice form (`dot_slice`): no caller precondition.
+- **Result type:** `u32` for `dot` and `dot_bounded`, `Option<u32>` for `dot_slice`, and `Vector<u32, n>` for matrix-vector product.
 - **Postconditions:**
-  1. $\mathrm{dot}(a, b) = \sum_{i<n} a_i b_i$ over the integers, not modulo $2^{32}$.
-  2. $\mathrm{matvec}(A, x)_i = \mathrm{dot}(A_{i,\cdot}, x)$ for all $0 \le i < n$.
-- **Why it cannot overflow:** Each product is at most $255^2 = 65025$ and all terms are nonnegative, so every partial sum is at most $65025n$. This is $130050$ for $n = 2$ and $195075$ for $n = 3$. Both exceed the `u16` maximum $65535$, so operands must be widened before multiplying and sums must be kept in `u32`. The general bound is $\lfloor (2^{32} - 1) / 65025 \rfloor = 66051$.
-- **Empty case ($n = 0$):** dot is $0$ and the matrix-vector product is empty.
+  1. For `dot` and `dot_bounded`: $\mathrm{dot}(a, b) = \sum_{i<n} a_i b_i$ over the integers, not modulo $2^{32}$.
+  2. For `dot_slice(a, b)`:
+     - `Some(total)` if and only if $|a| = |b|$ and $|a| \le 66051$, with `total` $= \sum_{i<|a|} a_i b_i$ over the integers (for example, `dot_slice(&[255, 2, 1], &[255, 255, 1]) == Some(65536)`).
+     - `None` if and only if $|a| \neq |b|$ or $|a| > 66051$ (for example, `dot_slice(&[1, 2], &[1]) == None`, or two `u8` slices of length `66052` filled with `0` returning `None`).
+  3. For `matvec`: $\mathrm{matvec}(A, x)_i = \mathrm{dot}(A_{i,\cdot}, x)$ for all $0 \le i < n$ (implemented and proved in Rattle only for $n = 2$).
+- **Why it cannot overflow:** Each product is at most $255^2 = 65025$ and all terms are nonnegative, so every partial sum is at most $65025n$. This is $130050$ for $n = 2$ and $195075$ for $n = 3$. Both exceed the `u16` maximum $65535$, so operands must be widened before multiplying and sums must be kept in `u32`. The general bound is `MAX_DOT_LEN` $= \lfloor (2^{32} - 1) / 65025 \rfloor = 66051$: at $n = 66051$, $66051 \times 65025 = 4294966275 \le 4294967295 = 2^{32} - 1$, whereas at $n = 66052$, $66052 \times 65025 = 4295031300 > 2^{32} - 1$. The checked slice bound is on length alone, so slices longer than `66051` return `None` regardless of entry values.
+- **Empty case ($n = 0$):** `dot_bounded(&[], &[])` is `0`, `dot_slice(&[], &[])` is `Some(0)`, and the matrix-vector product is empty.
 
-[reference/exact_widening.py](../reference/exact_widening.py) models this section in Python; it is tested, not proven. Invalid shapes or out-of-range entries raise `ValueError`, and entries other than `int` raise `TypeError`. [tests/fixtures/widening_matvec.json](../tests/fixtures/widening_matvec.json) holds hand-computed cases in dimensions 2 and 3, and the native crate's tests reproduce the 2D ones; the Python tests check that the cases expose `u8` products, `u16` sums, and transposed matrices.
+[reference/exact_widening.py](../reference/exact_widening.py) models this section in Python; it is tested, not proven. Invalid shapes or out-of-range entries raise `ValueError`, and entries other than `int` raise `TypeError`. [tests/fixtures/widening_matvec.json](../tests/fixtures/widening_matvec.json) holds hand-computed cases in dimensions 2 and 3. The native crate's `matvec` tests reproduce the 2D fixtures, and its `dot_slice`/`dot_bounded` tests cover empty slices, every 3D fixture row dot product, varied lengths (1D through 4D), length mismatches, and the tight `66051`/`66052` length boundary; the Python tests check that the fixtures expose `u8` products, `u16` sums, and transposed matrices, and compare every native assertion against the Python oracle.
 
 ## 6. Open Design Questions for Review
 

@@ -1,33 +1,57 @@
 # Native Rattle Crate: `dense`
 
-> **Status: 2D crate machine-checked at commit [`5eff172`](https://github.com/0xR3da/rattle-linalg/commit/5eff172); arbitrary-length slice dot (`MAX_DOT_LEN`, `dot_bounded`, `dot_slice`) is a candidate pending real Rattle CI (`native/check.sh`).** Only the 2D state at `5eff172` has been checked by Rattle so far; see [the evidence](#evidence) and [its limits](#what-this-does-not-prove).
+> **Status: machine-checked at commit [`79059e0`](https://github.com/0xR3da/rattle-linalg/commit/79059e0).** All public functions in `native/dense` (2D `widening_mul`, `dot`, `matvec`, and bounded slice `dot_bounded`, `dot_slice` up to `MAX_DOT_LEN = 66051`) were proved (`//dense:dense`) and passed `//dense:dense_test` with official Rattle pinned to `3237c14`; see [the evidence](#evidence) and [its limits](#what-this-does-not-prove). `matvec` remains fixed to 2 by 2 arrays.
 
-[`native/dense`](../native/dense) is a library that depends only on Rattle's `core`. It implements section 5 of [the contracts](contracts.md) for fixed dimension 2, plus a candidate arbitrary-length slice dot product up to `MAX_DOT_LEN = 66051`.
+[`native/dense`](../native/dense) is a library that depends only on Rattle's `core`. It implements section 5 of [the contracts](contracts.md) for bounded-length slice dot products (up to `MAX_DOT_LEN = 66051`) and fixed 2 by 2 `dot` and `matvec`.
 
 | Function / Constant | Contract | Status |
 |---|---|---|
-| `widening_mul(x: u8, y: u8) -> u32` | `ensures { (result ≡ x * y) × (result ≤ 255 * 255) }` | Machine-checked at `5eff172` |
-| `dot(a: [u8; 2], b: [u8; 2]) -> u32` | `ensures { result ≡ specs.dot a b }` | Machine-checked at `5eff172` |
-| `matvec(m: [[u8; 2]; 2], x: [u8; 2]) -> [u32; 2]` | `ensures { result ≡ specs.matvec m x }` | Machine-checked at `5eff172` |
-| `MAX_DOT_LEN: usize = 66051` | `floor((2^32 - 1) / (255 * 255))` | Candidate (pending CI) |
-| `dot_bounded(a: &[u8], b: &[u8]) -> u32` | `requires { (length a.now ≡ length b.now) × (length a.now ≤ 66051) }`, `ensures { result ≡ specs.dot a.now b.now }` | Candidate (pending CI) |
-| `dot_slice(a: &[u8], b: &[u8]) -> Option<u32>` | `Some total`: matching lengths `≤ 66051` and `total ≡ specs.dot a.now b.now`; `None`: negation of those bounds | Candidate (pending CI) |
+| `widening_mul(x: u8, y: u8) -> u32` | `ensures { (result ≡ x * y) × (result ≤ 255 * 255) }` | Machine-checked at `79059e0` |
+| `dot(a: [u8; 2], b: [u8; 2]) -> u32` | `ensures { result ≡ specs.dot a b }` | Machine-checked at `79059e0` |
+| `matvec(m: [[u8; 2]; 2], x: [u8; 2]) -> [u32; 2]` | `ensures { result ≡ specs.matvec m x }` | Machine-checked at `79059e0` |
+| `MAX_DOT_LEN: usize = 66051` | `floor((2^32 - 1) / (255 * 255))` | Checked at `79059e0` |
+| `dot_bounded(a: &[u8], b: &[u8]) -> u32` | `requires { (length a.now ≡ length b.now) × (length a.now ≤ 66051) }`, `ensures { result ≡ specs.dot a.now b.now }` | Machine-checked at `79059e0` |
+| `dot_slice(a: &[u8], b: &[u8]) -> Option<u32>` | `Some total`: matching lengths `≤ 66051` and `total ≡ specs.dot a.now b.now`; `None`: negation of those bounds | Machine-checked at `79059e0` |
 
 - Every function is `#[total]`, so it is proved to end without a panic. `widening_mul`, `dot`, `matvec`, and `dot_slice` have no `requires`; `dot_bounded` requires equal lengths at most `66051`.
 - [`specs/Lib.antt`](../native/dense/specs/Lib.antt) defines `dot` and `matvec` on lists of natural numbers, so the equalities are exact and not modulo $2^{32}$. An entry of `specs.matvec` is `specs.dot` of that row and `x`.
 - There are no axioms, unproved modules, or `unsafe` code.
 
+## Slice Example, Bounds, and Mismatch Cases
+
+These assertions are taken directly from [`src/tests.rt`](../native/dense/src/tests.rt) and ran in `//dense:dense_test`:
+
+```rattle
+assert!(dot_slice(&[], &[]) == Some(0));
+assert!(dot_slice(&[255, 2, 1], &[255, 255, 1]) == Some(65536));
+assert!(dot_bounded(&[1, 2, 3, 4], &[5, 6, 7, 8]) == 70);
+assert!(dot_slice(&[1, 2], &[1]) == None);
+
+let full: [u8; MAX_DOT_LEN] = [255; MAX_DOT_LEN];
+assert!(dot_slice(&full, &full) == Some(4294966275));
+assert!(dot_bounded(&full, &full) == 4294966275);
+
+let too_long: [u8; 66052] = [0; 66052];
+assert!(dot_slice(&too_long, &too_long) == None);
+assert!(dot_slice(&full, &too_long) == None);
+```
+
+- **Tight length bound:** `MAX_DOT_LEN = 66051 = floor((2^32 - 1) / (255 * 255))`. Every `u8` product is at most `65025`, so at length `66051` the maximum dot product is `66051 * 65025 = 4294966275 <= 4294967295 = 2^32 - 1`. At length `66052`, the worst-case dot product is `66052 * 65025 = 4295031300 > 2^32 - 1`.
+- **Value-independent rejection:** `dot_slice` checks length only, not element magnitudes, so any slice longer than `66051` returns `None` even when all entries are `0` (`[0; 66052]`).
+- **Mismatch and precondition behavior:** `dot_slice` returns `None` on every unequal-length pair (`&[]` vs `&[1]`, `&[1]` vs `&[]`, `&[1, 2]` vs `&[1]`, `&[1, 2, 3]` vs `&[1, 2, 3, 4]`, or `66051` vs `66052`) and on any length `> 66051`. `dot_bounded` omits `Option` and requires the caller to prove `(length a.now ≡ length b.now) × (length a.now ≤ 66051)`.
+
 ## Evidence
 
-[This GitHub Actions job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424) checked out `rattle-linalg` at `5eff172` and ran `native/check.sh` with official Rattle at commit `3237c1496bb7566637d2bacf51c67d8c984d4e56`.
+[This GitHub Actions job](https://github.com/0xR3da/rattle-graph/actions/runs/51854750086/job/160315637317) checked out `rattle-linalg` at [`79059e0`](https://github.com/0xR3da/rattle-linalg/commit/79059e0) and ran `native/check.sh` with official Rattle pinned to `3237c1496bb7566637d2bacf51c67d8c984d4e56` (`3237c14`), proving `//dense:dense` and passing `//dense:dense_test`.
 
 - **Why it is in `rattle-graph`:** bootstrapping Rattle takes hours, so the two repositories share one cache of the compiler, which lives there. [An earlier run](https://github.com/0xR3da/rattle-graph/actions/runs/50955927716) built that compiler from source.
-- **What it covers:** `native/` as of `5eff172`. If `git diff 5eff172 -- native` prints anything, run the check again before relying on the result.
+- **What it covers:** `native/` as of `79059e0`. If `git diff 79059e0 -- native` prints anything, run the check again before relying on the result.
+- **Earlier 2D-only run and mirror:** [an earlier job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424) checked the 2D-only crate at [`5eff172`](https://github.com/0xR3da/rattle-linalg/commit/5eff172). The unofficial Bazel mirror documented in [README.md](../README.md#installation) still packages that 2D-only state (`c109fdf`, version `0.0.0-20261222`) and does not include `MAX_DOT_LEN`, `dot_bounded`, or `dot_slice`.
 
 ## What This Does Not Prove
 
 - **The Python code.** The reference models, benchmarks, and Python tests are tested only. They are not part of the theorem.
-- **Other dimensions and unverified candidate changes.** The specs are defined on lists of any length. Only the 2D functions at `5eff172` have been checked by Rattle CI; the candidate slice dot functions (`dot_bounded`, `dot_slice`) and their AnTT proofs have not yet been run through `native/check.sh`, and `matvec` remains fixed to 2D.
+- **Matrix dimensions beyond 2 by 2 and dot lengths beyond `66051`.** `specs.dot` and `specs.matvec` are defined on lists of any length, but the proved `matvec` remains fixed to `[[u8; 2]; 2]` and `[u8; 2]` (there is no slice or generic matrix-vector product), and `dot_bounded`/`dot_slice` cover only slice lengths up to `MAX_DOT_LEN = 66051`.
 - **Floating point.** The crate has no `f32` or `f64` code, and the bounds in section 4 of the contracts remain proof targets.
 - **Rattle itself.** The result relies on [upstream's trusted base](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md), which includes the AnTT proof checker, the front end that lowers source to MIR, and the `rattle` executable. Bootstrapping it from source doesn't verify it.
 - **Programs that use the crate.** Upstream advises relying on a library's contracts only from a verified program, since some checks run only on a whole program. The test harness is one such program, but it covers only the calls that the tests make.
@@ -39,11 +63,11 @@
 
 1. `widening_mul-prove`: each factor is at most 255, so the product is at most $255^2$. This is the only nonlinear step.
 2. `dot-returns` and `matvec-returns`: `specs.dot` and `specs.matvec` are unfolded on the arrays' two elements.
-3. **Candidate (pending CI):** `dot_bounded` uses a loop invariant in `proofs/Invariants.antt` (`index ≤ len`, `sum ≤ index * 65025`, and `sum + dot (drop index a) (drop index b) ≡ dot a b`) with measure `len - index`. Because `65025` is constant, `sum + widening_mul(...) < 2^32` is linear in `index ≤ 66050` and left to `auto`; `dot_bounded-loop-index-preserved` unfolds one step via `drop_next`, and `dot_bounded-returns` closes the empty tail via `drop_of_length-le`. `dot_slice` checks length equality and `MAX_DOT_LEN` before calling `dot_bounded`, leaving its goals to `auto`.
+3. `dot_bounded` uses a loop invariant in `proofs/Invariants.antt` (`index ≤ len`, `sum ≤ index * 65025`, and `sum + dot (drop index a) (drop index b) ≡ dot a b`) with measure `len - index`. Because `65025` is constant, `sum + widening_mul(...) < 2^32` is linear in `index ≤ 66050` and left to `auto`; `dot_bounded-loop-index-preserved` unfolds one step via `drop_next`, and `dot_bounded-returns` closes the empty tail via `drop_of_length-le`. `dot_slice` checks length equality and `MAX_DOT_LEN` before calling `dot_bounded`, leaving its goals to `auto`.
 
 The goals left to `auto` are the casts, the overflow and slice-index bounds checks, `widening_mul`'s postcondition, the two `prove!` facts on 2D arrays, `dot_bounded`'s loop initialization and termination measure, and `dot_slice`'s branch/postcondition goals. If an edit breaks one, the build prints it with the facts that are known there.
 
-The 2D functions follow upstream's `library/core/tests/sequences/arrays_apart` (`let [first, second] = items`) and `product` in `library/core/src/num/elementary/nearest/roots.rt`. The candidate slice loop follows `library/core/proofs/Invariants/Hash.antt`, `library/core/proofs/Traits/Hash.antt`, `library/core/proofs/Traits/Cmp.antt`, and `library/core/specs/Lemmas/Unsafe/Elements.antt` (`drop_next`).
+The 2D functions follow upstream's `library/core/tests/sequences/arrays_apart` (`let [first, second] = items`) and `product` in `library/core/src/num/elementary/nearest/roots.rt`. The slice loop follows `library/core/proofs/Invariants/Hash.antt`, `library/core/proofs/Traits/Hash.antt`, `library/core/proofs/Traits/Cmp.antt`, and `library/core/specs/Lemmas/Unsafe/Elements.antt` (`drop_next`).
 
 ## Checking It
 
