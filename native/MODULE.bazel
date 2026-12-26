@@ -1,5 +1,5 @@
 """The native Rattle crates. check.sh points `rattle` at a local upstream checkout."""
 
-module(name = "rattle_linalg")
+module(name = "rattle_linalg", version = "0.1.0")
 
 bazel_dep(name = "rattle")
