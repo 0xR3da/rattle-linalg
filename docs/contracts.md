@@ -83,7 +83,7 @@ Solves $Ax = b$ for $A \in \text{f64}^{n \times n}$ and $b \in \text{f64}^n$ via
 
 ## 5. Exact Widening Dot and Matrix-Vector Product (`u8` to `u32`)
 
-This is the contract for the first native Rattle kernel, [`native/dense`](../native/dense). **Rattle has machine-checked totality and exact postconditions for bounded slice dot products (`dot_bounded`, `dot_slice`, up to `MAX_DOT_LEN = 66051`) and fixed 2D `widening_mul`, `dot`, and `matvec`**, proving `//dense:dense` and passing `//dense:dense_test` at commit [`79059e0`](https://github.com/0xR3da/rattle-linalg/commit/79059e0) in [this CI job](https://github.com/0xR3da/rattle-graph/actions/runs/51854750086/job/160315637317) (pinned to Rattle `3237c14`). See [native-dense.md](native-dense.md) for the evidence and its limits. Slice or general-dimension `matvec` is not implemented or proved in Rattle.
+This is the contract for the first native Rattle kernel, [`native/dense`](../native/dense). **Rattle has machine-checked totality and exact postconditions for bounded slice dot products (`dot_bounded`, `dot_slice`, up to `MAX_DOT_LEN = 66051`) and fixed 2D `widening_mul`, `dot`, and `matvec`**, proving `//dense:dense` and passing `//dense:dense_test` from the [0.1.0 release](https://github.com/0xR3da/rattle-linalg/releases/tag/v0.1.0) archive in [this CI run](https://github.com/0xR3da/rattle-graph/actions/runs/52076044347) (pinned to Rattle `3237c14`). See [native-dense.md](native-dense.md) for the evidence and its limits. Slice or general-dimension `matvec` is not implemented or proved in Rattle.
 
 Let $a, b \in \text{u8}^n$, $A \in \text{u8}^{n \times n}$, and $x \in \text{u8}^n$.
 

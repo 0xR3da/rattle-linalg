@@ -1,17 +1,17 @@
 # Native Rattle Crate: `dense`
 
-> **Status: machine-checked at commit [`79059e0`](https://github.com/0xR3da/rattle-linalg/commit/79059e0).** All public functions in `native/dense` (2D `widening_mul`, `dot`, `matvec`, and bounded slice `dot_bounded`, `dot_slice` up to `MAX_DOT_LEN = 66051`) were proved (`//dense:dense`) and passed `//dense:dense_test` with official Rattle pinned to `3237c14`; see [the evidence](#evidence) and [its limits](#what-this-does-not-prove). `matvec` remains fixed to 2 by 2 arrays.
+> **Status: machine-checked in [release 0.1.0](https://github.com/0xR3da/rattle-linalg/releases/tag/v0.1.0) (commit [`46d9751`](https://github.com/0xR3da/rattle-linalg/commit/46d9751)).** All public functions in `native/dense` (2D `widening_mul`, `dot`, `matvec`, and bounded slice `dot_bounded`, `dot_slice` up to `MAX_DOT_LEN = 66051`) were proved (`//dense:dense`) and passed `//dense:dense_test` with official Rattle pinned to `3237c14`; see [the evidence](#evidence) and [its limits](#what-this-does-not-prove). `matvec` remains fixed to 2 by 2 arrays.
 
 [`native/dense`](../native/dense) is a library that depends only on Rattle's `core`. It implements section 5 of [the contracts](contracts.md) for bounded-length slice dot products (up to `MAX_DOT_LEN = 66051`) and fixed 2 by 2 `dot` and `matvec`.
 
 | Function / Constant | Contract | Status |
 |---|---|---|
-| `widening_mul(x: u8, y: u8) -> u32` | `ensures { (result ≡ x * y) × (result ≤ 255 * 255) }` | Machine-checked at `79059e0` |
-| `dot(a: [u8; 2], b: [u8; 2]) -> u32` | `ensures { result ≡ specs.dot a b }` | Machine-checked at `79059e0` |
-| `matvec(m: [[u8; 2]; 2], x: [u8; 2]) -> [u32; 2]` | `ensures { result ≡ specs.matvec m x }` | Machine-checked at `79059e0` |
-| `MAX_DOT_LEN: usize = 66051` | `floor((2^32 - 1) / (255 * 255))` | Checked at `79059e0` |
-| `dot_bounded(a: &[u8], b: &[u8]) -> u32` | `requires { (length a.now ≡ length b.now) × (length a.now ≤ 66051) }`, `ensures { result ≡ specs.dot a.now b.now }` | Machine-checked at `79059e0` |
-| `dot_slice(a: &[u8], b: &[u8]) -> Option<u32>` | `Some total`: matching lengths `≤ 66051` and `total ≡ specs.dot a.now b.now`; `None`: negation of those bounds | Machine-checked at `79059e0` |
+| `widening_mul(x: u8, y: u8) -> u32` | `ensures { (result ≡ x * y) × (result ≤ 255 * 255) }` | Machine-checked in 0.1.0 |
+| `dot(a: [u8; 2], b: [u8; 2]) -> u32` | `ensures { result ≡ specs.dot a b }` | Machine-checked in 0.1.0 |
+| `matvec(m: [[u8; 2]; 2], x: [u8; 2]) -> [u32; 2]` | `ensures { result ≡ specs.matvec m x }` | Machine-checked in 0.1.0 |
+| `MAX_DOT_LEN: usize = 66051` | `floor((2^32 - 1) / (255 * 255))` | Checked in 0.1.0 |
+| `dot_bounded(a: &[u8], b: &[u8]) -> u32` | `requires { (length a.now ≡ length b.now) × (length a.now ≤ 66051) }`, `ensures { result ≡ specs.dot a.now b.now }` | Machine-checked in 0.1.0 |
+| `dot_slice(a: &[u8], b: &[u8]) -> Option<u32>` | `Some total`: matching lengths `≤ 66051` and `total ≡ specs.dot a.now b.now`; `None`: negation of those bounds | Machine-checked in 0.1.0 |
 
 - Every function is `#[total]`, so it is proved to end without a panic. `widening_mul`, `dot`, `matvec`, and `dot_slice` have no `requires`; `dot_bounded` requires equal lengths at most `66051`.
 - [`specs/Lib.antt`](../native/dense/specs/Lib.antt) defines `dot` and `matvec` on lists of natural numbers, so the equalities are exact and not modulo $2^{32}$. An entry of `specs.matvec` is `specs.dot` of that row and `x`.
@@ -42,11 +42,12 @@ assert!(dot_slice(&full, &too_long) == None);
 
 ## Evidence
 
-[This GitHub Actions job](https://github.com/0xR3da/rattle-graph/actions/runs/51854750086/job/160315637317) checked out `rattle-linalg` at [`79059e0`](https://github.com/0xR3da/rattle-linalg/commit/79059e0) and ran `native/check.sh` with official Rattle pinned to `3237c1496bb7566637d2bacf51c67d8c984d4e56` (`3237c14`), proving `//dense:dense` and passing `//dense:dense_test`.
+[This GitHub Actions run](https://github.com/0xR3da/rattle-graph/actions/runs/52076044347) unpacked the release's `rattle_linalg-0.1.0.tar.gz` and ran its own `check.sh` with official Rattle pinned to `3237c1496bb7566637d2bacf51c67d8c984d4e56` (`3237c14`), proving `//dense:dense` and passing `//dense:dense_test`. It also proved and tested [a separate module](https://github.com/0xR3da/rattle-graph/tree/b705996/ci/release/consumer) that calls the archive's `matvec`, `dot_slice`, and `dot_bounded`.
 
 - **Why it is in `rattle-graph`:** bootstrapping Rattle takes hours, so the two repositories share one cache of the compiler, which lives there. [An earlier run](https://github.com/0xR3da/rattle-graph/actions/runs/50955927716) built that compiler from source.
-- **What it covers:** `native/` as of `79059e0`. If `git diff 79059e0 -- native` prints anything, run the check again before relying on the result.
-- **Earlier 2D-only run and mirror:** [an earlier job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424) checked the 2D-only crate at [`5eff172`](https://github.com/0xR3da/rattle-linalg/commit/5eff172). The unofficial Bazel mirror documented in [README.md](../README.md#installation) still packages that 2D-only state (`c109fdf`, version `0.0.0-20261222`) and does not include `MAX_DOT_LEN`, `dot_bounded`, or `dot_slice`.
+- **What it covers:** the archive, which is `native/` at `46d9751` plus `LICENSE`. If `git diff 46d9751 -- native` prints anything, run the check again before relying on the result. The separate module took the archive from a local registry, so the run didn't test the release's download URL.
+- **Earlier source run:** [a job](https://github.com/0xR3da/rattle-graph/actions/runs/51854750086/job/160315637317) ran `native/check.sh` in this repository at [`79059e0`](https://github.com/0xR3da/rattle-linalg/commit/79059e0). From there to `46d9751`, `native/` changed only by the version in `MODULE.bazel`.
+- **Earlier 2D-only run and mirror:** [an earlier job](https://github.com/0xR3da/rattle-graph/actions/runs/51067910551/job/157680685424) checked the 2D-only crate at [`5eff172`](https://github.com/0xR3da/rattle-linalg/commit/5eff172). The `0.0.0-20261222` package on the unofficial mirror (see [README.md](../README.md#installation)) has that 2D-only state, from `c109fdf`, and does not include `MAX_DOT_LEN`, `dot_bounded`, or `dot_slice`.
 
 ## What This Does Not Prove
 
@@ -90,6 +91,7 @@ bazel --ignore_all_rc_files test --override_module=rattle=$R --define=checked=of
 - `//dense:dense` is a `rattle_library`. Building it checks its proofs, its tests' proofs, and `core`'s.
 - `//dense:dense_test` is a `rattle_test` that runs the `#[test]` functions. Its harness also needs upstream's `std`, though the library doesn't.
 - The only option is `--jobs=N`, as in `native/check.sh CLONE --jobs=2`, which goes to both commands. The script refuses anything else, and ignores every `.bazelrc`, since options like `--nobuild` or `--define=checked=take` could skip proofs or tests. So a cache or proxy that you set in a `.bazelrc` isn't used.
+- The release archive has the same script. To check the released files, unpack it and run `rattle_linalg-0.1.0/check.sh /path/to/rattle-clone`.
 
 **Setup:** [`native/MODULE.bazel`](../native/MODULE.bazel) follows upstream's `tests/outside`, a separate module that uses its rules. That example fixes Rattle's path with `local_path_override`, and the script gives it by `--override_module` instead. Like the example, it sets up no Rust toolchain. Upstream describes the example's check as `bazel build --nobuild`, which only analyzes it, so `check.sh` goes further than what that covers.
 

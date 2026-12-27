@@ -45,9 +45,9 @@ assert!(dot_slice(&too_long, &too_long) == None);
 - **Mismatch and precondition cases:** `dot_slice` returns `None` whenever slice lengths differ (for example `&[]` vs `&[1]`, `&[1, 2]` vs `&[1]`, or length `66051` vs `66052`) or exceed `66051`. `dot_bounded` returns `u32` directly when the caller proves `(length a.now ≡ length b.now) × (length a.now ≤ 66051)`.
 - **Fixed 2 by 2 `matvec`:** `matvec([[255, 73], [255, 72]], [255, 7])` is `[65536, 65529]`, whose first entry would wrap to 0 in a `u16`. `matvec` is fixed to 2 by 2 arrays; there is no slice or generic matrix-vector product.
 
-**What is proved:** `widening_mul`, 2D `dot`, 2D `matvec`, and `dot_slice` terminate without overflow or panic on every input, and `dot_bounded` does the same whenever its caller discharges matching lengths at most `66051`. `widening_mul`, `dot`, `matvec`, and `dot_bounded` return the exact natural-number result; `dot_slice` returns `Some(specs.dot a b)` when lengths match and are at most `66051`, and `None` otherwise. Rattle proved `//dense:dense` and passed `//dense:dense_test` in [a CI job](https://github.com/0xR3da/rattle-graph/actions/runs/51854750086/job/160315637317) at commit [`79059e0`](https://github.com/0xR3da/rattle-linalg/commit/79059e0) with upstream Rattle pinned to `3237c14`.
+**What is proved:** `widening_mul`, 2D `dot`, 2D `matvec`, and `dot_slice` terminate without overflow or panic on every input, and `dot_bounded` does the same whenever its caller discharges matching lengths at most `66051`. `widening_mul`, `dot`, `matvec`, and `dot_bounded` return the exact natural-number result; `dot_slice` returns `Some(specs.dot a b)` when lengths match and are at most `66051`, and `None` otherwise. Rattle proved `//dense:dense` and passed `//dense:dense_test` in [a CI run](https://github.com/0xR3da/rattle-graph/actions/runs/52076044347) on the [0.1.0 release](https://github.com/0xR3da/rattle-linalg/releases/tag/v0.1.0) archive itself, with upstream Rattle pinned to `3237c14`.
 
-**What is not proved:** any matrix-vector product beyond fixed 2 by 2, dot products over length `66051`, the Python models, any `Rational` or floating-point code, and the Rattle compiler itself. No `f64` solver or upstream release of this repository exists yet (see [Installation](#installation) for the unofficial Bazel mirror of `dense`, which is still 2D only). [docs/native-dense.md](docs/native-dense.md) has the evidence and its limits.
+**What is not proved:** any matrix-vector product beyond fixed 2 by 2, dot products over length `66051`, the Python models, any `Rational` or floating-point code, and the Rattle compiler itself. No `f64` solver exists yet. [docs/native-dense.md](docs/native-dense.md) has the evidence and its limits.
 
 This is an independent community project by `0xR3da`, not affiliated with Anthropic, developed alongside sibling repository [rattle-graph](https://github.com/0xR3da/rattle-graph).
 
@@ -59,36 +59,38 @@ With an official Rattle clone at the pinned commit (`3237c14`), its bootstrapped
 native/check.sh /path/to/rattle-clone
 ```
 
-It builds `//dense:dense` with its proofs and runs `//dense:dense_test`. The CI job above is in `rattle-graph` because both repositories use the compiler cached there, which [an earlier run](https://github.com/0xR3da/rattle-graph/actions/runs/50955927716) bootstrapped from source. The job checks out this repository and runs the same script.
+It builds `//dense:dense` with its proofs and runs `//dense:dense_test`. The CI run above used the release archive's copy of the same script. That run is in `rattle-graph` because both repositories use the compiler cached there, which [an earlier run](https://github.com/0xR3da/rattle-graph/actions/runs/50955927716) bootstrapped from source.
 
 ## Installation
 
-The native `dense` crate is available via the unofficial [Rattle on Legs](https://rattle.onle.gs) Bazel registry mirror maintained by @papaonlegs; this is a third-party mirror, not an upstream release of `rattle-linalg`. It packages commit [`c109fdf`](https://github.com/0xR3da/rattle-linalg/commit/c109fdf) with a license and version (`0.0.0-20261222`) overlay (`native/` is unchanged from the proved [`5eff172`](https://github.com/0xR3da/rattle-linalg/commit/5eff172)). **This mirror version is still 2D only** and does not include `MAX_DOT_LEN`, `dot_bounded`, or `dot_slice` from [`79059e0`](https://github.com/0xR3da/rattle-linalg/commit/79059e0).
-
-In your root `MODULE.bazel`:
+[Release 0.1.0](https://github.com/0xR3da/rattle-linalg/releases/tag/v0.1.0) packages the `dense` crate, including the slice dot products, as the Bazel module `rattle_linalg`. In your root `MODULE.bazel`, point Bazel at the archive attached to the release:
 
 ```starlark
 bazel_dep(name = "rattle")
-bazel_dep(name = "rattle_linalg", version = "0.0.0-20261222")
+bazel_dep(name = "rattle_linalg", version = "0.1.0")
 
-single_version_override(
+archive_override(
     module_name = "rattle_linalg",
-    registry = "https://rattle.onle.gs",
+    integrity = "sha256-0rrL0/VOsrStUeg802MrpBDgxtkHov3sCl+mOGI42/E=",
+    strip_prefix = "rattle_linalg-0.1.0",
+    urls = ["https://github.com/0xR3da/rattle-linalg/releases/download/v0.1.0/rattle_linalg-0.1.0.tar.gz"],
 )
 ```
 
-Depend on `@rattle_linalg//dense:dense` in your `BUILD.bazel` target and import it in Rattle with `use dense::matvec;`.
+Bazel then takes `rattle_linalg` from that file, not from a registry. Depend on `@rattle_linalg//dense:dense` in your `BUILD.bazel` target and import it in Rattle with `use dense::dot_slice;`.
 
-With Bazel 9.3.1 and a bootstrapped upstream Rattle checkout pinned to `3237c14` (x86-64 Linux with AVX2), build or test with `--define=checked=off` so proofs are checked:
+With Bazel 9.3.1 and a bootstrapped upstream Rattle checkout pinned to `3237c14` (x86-64 Linux with AVX2), build or test with `--define=checked=off` to check the proofs of Rattle's own library too:
 
 ```bash
 bazel build \
-  --override_module=rattle=/path/to/bootstrapped-upstream/rattle \
+  --override_module=rattle=/path/to/rattle-clone/rattle \
   --define=checked=off \
   //your:target
 ```
 
-A verified [consumer example](https://github.com/0xR3da/rattle-graph/tree/36d8cfb/ci/consumer) passed in [this CI run](https://github.com/0xR3da/rattle-graph/actions/runs/51853531629). The package covers only the proved 2 by 2 `u8`-to-`u32` `dense` crate (`widening_mul`, `dot`, `matvec`), not the slice dot functions (`dot_bounded`, `dot_slice`), other dimensions, `Rational`, `f64`, or the Python models; as [docs/native-dense.md](docs/native-dense.md) notes, relying on its contracts still depends on verifying the consuming program.
+`integrity` is the hash of the exact file that passed in [this CI run](https://github.com/0xR3da/rattle-graph/actions/runs/52076044347), as did a separate [consumer module](https://github.com/0xR3da/rattle-graph/tree/b705996/ci/release/consumer) that calls its `matvec`, `dot_slice`, and `dot_bounded`. The package has only the `dense` crate, not other `matvec` dimensions, `Rational`, `f64`, or the Python models; as [docs/native-dense.md](docs/native-dense.md) notes, relying on its contracts still depends on verifying the consuming program.
+
+**Older mirror:** `0.0.0-20261222` on the unofficial [Rattle on Legs](https://rattle.onle.gs) registry, maintained by @papaonlegs, is a third-party package of the earlier commit [`c109fdf`](https://github.com/0xR3da/rattle-linalg/commit/c109fdf), not this release. It is 2D only, without `MAX_DOT_LEN`, `dot_bounded`, or `dot_slice`. If you used it, replace its `bazel_dep` and `single_version_override` with the lines above.
 
 ## Why Separate Exact and Floating-Point Contracts
 
@@ -133,7 +135,7 @@ For $n = 2$, $\gamma_7 = \frac{7u}{1 - 7u} \approx 7.77 \times 10^{-16}$ (proof 
 
 ## Benchmarks and CI
 
-A reproducible baseline benchmark for the Python exact reference model lives in [benchmarks/reference.py](benchmarks/reference.py) (see [benchmarks/README.md](benchmarks/README.md) for methodology and limits). Regular [CI](.github/workflows/tests.yml) runs only the Python tests and example (no Rattle compiler); native checks run separately against a pinned Rattle commit (`3237c14`) via [native/check.sh](native/check.sh), and proved `//dense:dense` and passed `//dense:dense_test` in [this job](https://github.com/0xR3da/rattle-graph/actions/runs/51854750086/job/160315637317) at commit [`79059e0`](https://github.com/0xR3da/rattle-linalg/commit/79059e0). Clone to review or run them:
+A reproducible baseline benchmark for the Python exact reference model lives in [benchmarks/reference.py](benchmarks/reference.py) (see [benchmarks/README.md](benchmarks/README.md) for methodology and limits). Regular [CI](.github/workflows/tests.yml) runs only the Python tests and example (no Rattle compiler); native checks run separately against a pinned Rattle commit (`3237c14`) via [native/check.sh](native/check.sh) (see [the evidence](docs/native-dense.md#evidence)). Clone to review or run them:
 
 ```bash
 git clone https://github.com/0xR3da/rattle-linalg.git
